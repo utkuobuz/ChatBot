@@ -1,89 +1,850 @@
-# Query Normalization API
 
-Kullanici sorgusunu normalize eden ve istege bagli embedding ureten FastAPI servisi.
+# Calistirma Adimlari
 
-> Adim adim calistirma rehberi: [`CALISTIRMA.md`](./CALISTIRMA.md)
+Bu dosya projeyi sifirdan ayaga kaldirmak ve test etmek icin adim adim rehberdir.
 
-## Kurulum
+---
 
-```bash
+## 0) Hizli Baslangic (Ozet)
+
+Github'dan indirip calistirmak icin tek seferlik adimlar:
+
+### Windows (PowerShell)
+
+```powershell
+git clone https://github.com/Biriz-Yazilim/Chatbot.git
+cd Chatbot
 python -m venv .venv
 .venv\Scripts\activate
+pip install --upgrade pip
 pip install -r requirements.txt
+copy .env.example .env
+python scripts\run_tests.py
 ```
 
-## Calistirma
+### macOS / Linux (bash)
 
 ```bash
-uvicorn app.main:app --reload
-```
-
-Swagger:
-
-- http://127.0.0.1:8000/docs
-
-## Endpoint
-
-- `POST /normalize-and-embed` (tek is endpoint'i)
-  - Request:
-    ```json
-    {
-      "query": "bakim masrafları ne kadar ve vergi ne zmn"
-    }
-    ```
-  - Response:
-    ```json
-    {
-      "original_query": "bakim masrafları ne kadar ve vergi ne zmn",
-      "normalized_query": "bakimi masraflari ne kadar ve vergi ne zmn",
-      "provider": "local",
-      "model": "hash-v1",
-      "embedding": [0.0, 0.12, -0.08],
-      "top_tables": [
-        { "name": "Vergiler", "score": 0.72 },
-        { "name": "Bakimlar", "score": 0.68 }
-      ],
-      "top_columns": [
-        { "table": "Vergiler", "column": "TutarTL", "type": "float", "score": 0.83 },
-        { "table": "Bakimlar", "column": "BakimTarihi", "type": "timestamptz", "score": 0.79 }
-      ]
-    }
-    ```
-
-## Embedding provider ayari
-
-`.env.example` dosyasini `.env` olarak kopyalayip ayar yapabilirsin:
-
-- Varsayilan: `EMBEDDING_PROVIDER=local`
-- Onerilen local model:
-  - `EMBEDDING_PROVIDER=local_model`
-  - `LOCAL_EMBEDDING_MODE=semantic`
-  - `LOCAL_EMBEDDING_MODEL=intfloat/multilingual-e5-small`
-- Hash fallback:
-  - `EMBEDDING_PROVIDER=local`
-  - `LOCAL_EMBEDDING_MODE=hash`
-- OpenAI icin:
-  - `EMBEDDING_PROVIDER=openai`
-  - `OPENAI_API_KEY=...`
-  - `OPENAI_EMBEDDING_MODEL=text-embedding-3-small`
-
-## Schema tabanli normalize
-
-`app/schema.json` dosyasindaki tablo ve kolon isimleri otomatik olarak normalize sozlugune eklenir.
-Bu sayede yeni tablo/kolon eklendiginde fuzzy duzeltme daha iyi calisir.
-
-## Test scripti
-
-Tum test scriptleri tek dosyada birlestirildi:
-
-```bash
+git clone https://github.com/Biriz-Yazilim/Chatbot.git
+cd Chatbot
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements.txt
+cp .env.example .env
 python scripts/run_tests.py
 ```
 
-Alternatif setler:
+Bundan sonra terminalde `Soru>` prompt'u acilir; soruyu yazip Enter'a bas.
 
-```bash
-python scripts/run_tests.py basic
-python scripts/run_tests.py user_like
-python scripts/run_tests.py noisy_20
+Test/degerlendirme ve API icin:
+
+```powershell
+# Gold set uzerinde degerlendirme (348 soru)
+python scripts\evaluate.py
+
+# FastAPI sunucusu
+uvicorn app.main:app --reload
+# -> http://127.0.0.1:8000/docs
 ```
+
+Ilk calistirmada E5 modeli (~470 MB) HuggingFace'ten indirilir; sonraki calistirmalar hizlidir.
+
+---
+
+## 1) On Sartlar
+
+- Python 3.10+ (3.11 onerilir)
+- Windows PowerShell veya Git Bash
+- Internet baglantisi (ilk calistirmada embedding modeli indirilir)
+
+Python surumunu kontrol et:
+
+```powershell
+python --version
+```
+
+---
+
+## 2) Sanal Ortami Kur
+
+Proje klasorunde:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+```
+
+Aktif oldugunu anlamak icin prompt basinda `(.venv)` gorunmeli.
+
+---
+
+## 3) Bagimliliklari Yukle
+
+```powershell
+pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+`requirements.txt` icerigi (surumler pinlenmistir):
+
+- fastapi, uvicorn[standard], pydantic, python-dotenv  (API katmani)
+- sentence-transformers, torch, transformers, huggingface-hub, numpy  (embedding)
+
+Notlar:
+
+- `torch` ~750 MB, `sentence-transformers` ~10 MB ama bagimliliklariyla birlikte indirme buyur.
+- E5 modeli (`intfloat/multilingual-e5-small`) HuggingFace Hub'dan **ilk kullanimda** indirilir (~470 MB). Model adi `.env` icindeki `LOCAL_EMBEDDING_MODEL` ile degistirilebilir.
+- CUDA'siz (CPU) kurulum varsayilan olarak calisir. GPU icin `torch` kurulumunu resmi talimatlara gore ayri yapman gerekir.
+
+---
+
+## 4) Ortam Degiskenlerini Ayarla
+
+`.env.example` dosyasini `.env` olarak kopyala:
+
+```powershell
+copy .env.example .env
+```
+
+Varsayilan profil semantic local model kullanir (onerilen):
+
+```
+EMBEDDING_PROVIDER=local_model
+LOCAL_EMBEDDING_MODE=semantic
+LOCAL_EMBEDDING_MODEL=intfloat/multilingual-e5-small
+LOCAL_EMBEDDING_DIMENSIONS=256
+```
+
+Alternatifler (istege bagli):
+
+- Hash tabanli hizli fallback (model indirme yok):
+  ```
+  EMBEDDING_PROVIDER=local
+  LOCAL_EMBEDDING_MODE=hash
+  ```
+- OpenAI embedding:
+  ```
+  EMBEDDING_PROVIDER=openai
+  OPENAI_API_KEY=...
+  OPENAI_EMBEDDING_MODEL=text-embedding-3-small
+  ```
+
+---
+
+## 5) Ilk Calistirma (Cache Uretimi)
+
+Pipeline ilk calistirildiginda `app/cache/schema_index_cache.json` olusur. Bu cache bir kez uretilir; `app/schema.json` degismedikce tekrar kullanilir.
+
+Test scripti ile kaldirmak icin:
+
+```powershell
+python scripts\run_tests.py "bakim tarihi gecmis varliklari listele"
+```
+
+Ilk cagri ~30 sn surebilir (model + cache). Sonraki cagrilar hizlidir (~0.5-2 sn).
+
+Cache'i elle temizlemek istersen:
+
+```powershell
+del app\cache\schema_index_cache.json
+```
+
+---
+
+## 6) Calistirma Yollari
+
+### 6.1 Interaktif Test (onerilen)
+
+Terminalde soru yazip Enter'a basarsin, cevabi gorursun.
+
+```powershell
+python scripts\run_tests.py
+```
+
+Prompt:
+
+```
+Soru> sigorta ve ruhsat tarihi yaklasan araclari getir
+```
+
+Cikmak: `exit`, `quit`, `q` veya bos satir.
+
+Cikti:
+
+- `Normalized`  : duzeltme sonrasi sorgu
+- `Provider`    : embedding saglayicisi ve model adi
+- `Mode`        : `single-table` veya `multi-table` (margin gate sonucu)
+- `margin`      : top-1 ile top-2 tablo skor farki
+- `selected`    : kolon secimine giren tablo(lar)
+- `Top tablolar`: `*` isaretli olanlar secilen tablolar
+- `Top kolonlar`: multi-table modda tablo tablo gruplanir
+
+### 6.2 Tek Seferlik Argumanla
+
+```powershell
+python scripts\run_tests.py "vergi kurumu belediye olanlari getir"
+```
+
+### 6.3 Hazir Test Setleri
+
+```powershell
+python scripts\run_tests.py --set basic
+python scripts\run_tests.py --set user_like
+python scripts\run_tests.py --set noisy_20
+```
+
+### 6.4 FastAPI Servisi
+
+```powershell
+uvicorn app.main:app --reload
+```
+
+Uclar:
+
+- Saglik: http://127.0.0.1:8000/health
+- Swagger: http://127.0.0.1:8000/docs
+- POST: http://127.0.0.1:8000/normalize-and-embed
+
+Ornek istek (PowerShell):
+
+```powershell
+curl -Method POST http://127.0.0.1:8000/normalize-and-embed `
+  -ContentType "application/json" `
+  -Body '{"query":"bakim tarihi gecmis varliklari listele"}'
+```
+
+---
+
+## 7) Scriptler
+
+`scripts/` klasoru sadelestirildi; 4 ana script + 1 arsiv klasoru:
+
+| Script | Amac |
+|---|---|
+| `scripts/run_tests.py` | Interaktif tester (soru yaz -> tablo/kolon cevabi) |
+| `scripts/evaluate.py` | Gold set (348 soru) uzerinde retrieval degerlendirmesi |
+| `scripts/sql_pipeline.py` | Filter + SQL + dogrulama tek dosyada |
+| `scripts/build_finetune_dataset.py` | NL-SQL fine-tune dataseti uretir (JSONL) |
+| `scripts/_archive/` | Eski asama_1..4 dosyalari (tarihce amacli) |
+
+Ornekler:
+
+```powershell
+# Gold set degerlendirmesi (+ threshold sweep)
+python scripts\evaluate.py
+
+# Sadece Level 2 sorulari
+python scripts\evaluate.py --level 2
+
+# SQL pipeline demosu (mock LLM)
+python scripts\sql_pipeline.py --mock
+
+# SQL pipeline gercek Ollama ile (OLLAMA_URL, OLLAMA_MODEL .env'de)
+python scripts\sql_pipeline.py
+
+# Fine-tune JSONL ureticisi
+python scripts\build_finetune_dataset.py --input-set all --variants-per-query 3 --use-mock
+```
+
+Not: Uretim hatti `app/services/sorgu_hatti.py` icinden akar (normalize -> embedding -> retrieval -> gate -> kolon secimi).
+
+---
+
+## 8) Sorun Giderme
+
+| Belirti | Cozum |
+|---|---|
+| `ModuleNotFoundError: app` | Scripti proje kokunden calistir, `.venv` aktif olmali |
+| Ilk cagri cok yavas | Normal. Model indiriliyor + cache uretiliyor. Sonra hizlanir |
+| Hep ayni yanlis tablo | Cache eski olabilir. `app/cache/schema_index_cache.json` sil ve yeniden calistir |
+| `sentence-transformers` kurulamiyor | `pip install --upgrade pip setuptools wheel` sonra tekrar dene |
+| OpenAI modu 401 | `.env` icindeki `OPENAI_API_KEY` dogru mu? |
+| Schema degisti ama sonuc ayni | Cache invalidate icin cache dosyasini sil ve yeniden calistir |
+
+---
+
+## 9) Kisa Referans
+
+```powershell
+# .venv ac
+.venv\Scripts\activate
+
+# Interaktif test
+python scripts\run_tests.py
+
+# Tek soru
+python scripts\run_tests.py "muayene tarihi bitmek uzere olan ruhsatlari bul"
+
+# Hazir set
+python scripts\run_tests.py --set noisy_20
+
+# Gold set degerlendirmesi
+python scripts\evaluate.py
+
+# SQL pipeline (mock)
+python scripts\sql_pipeline.py --mock
+
+# API
+uvicorn app.main:app --reload
+
+# Cache temizle
+del app\cache\schema_index_cache.json
+```
+
+
+
+# Kod Aciklamasi 
+
+Bu dosya; projenin nasil calistigini, hangi dosyanin ne isi yaptigini, hangi
+fonksiyonun kimi cagirdigini, veri akisinin nerden nereye gittigini adim adim
+anlatir. Ozellikle `scripts/run_tests.py` uzerinden baslayip **tum zinciri**
+takip eden bir rehberdir.
+
+---
+
+## 1) Proje Klasor Yapisi
+
+```
+ara_katman/
+├── app/                        <- Asil uygulama (kutuphane + FastAPI)
+│   ├── main.py                 <- FastAPI endpoint'leri
+│   ├── models.py               <- Pydantic istek/cevap semalari
+│   ├── schema.json             <- Tablolar + kolonlar + tipler (veri kaynagi)
+│   ├── cache/                  <- Embedding cache (otomatik uretilir, git'e gitmez)
+│   └── services/               <- Uretim kodu (import'lanan modüller)
+│       ├── normalizasyon.py    <- Yazim hatasi duzeltme
+│       ├── embedding.py        <- Vektor uretimi (E5 veya hash)
+│       ├── retrieval.py        <- Schema indexleme, tablo/kolon skorlama
+│       └── sorgu_hatti.py      <- Pipeline: normalize -> embed -> retrieval -> gate
+│
+├── scripts/                    <- CLI araclari
+│   ├── run_tests.py            <- Interaktif tester (INSANIN KULLANDIGI)
+│   ├── evaluate.py             <- Gold set degerlendirici
+│   ├── sql_pipeline.py         <- Filter + SQL + dogrulama
+│   ├── build_finetune_dataset.py <- NL-SQL JSONL ureticisi
+│   └── _archive/               <- Eski deney scriptleri (asama_1..4)
+│
+├── data/
+│   ├── test_soruları.json      <- 348 etiketli soru (gold set)
+│   ├── eval_report.json        <- evaluate.py ciktisi (JSON)
+│   └── EVAL_REPORT.md          <- evaluate.py ciktisi (insan okur)
+│
+├── requirements.txt            <- Python bagimliliklari
+├── .env.example                <- .env icin ornek
+├── .gitignore                  <- Git'e gitmemesi gerekenler
+├── README.md                   <- Proje ozeti
+├── CALISTIRMA.md               <- Adim adim kurulum/calistirma
+├── DECISIONS.md                <- Mimari kararlar (hangi threshold vb.)
+└── KOD_ACIKLAMA.md             <- Bu dosya
+```
+
+---
+
+## 2) Ust Duzey Akis (Pipeline)
+
+Kullanicidan bir soru geldiginde sistem su 5 asamadan geciyor:
+
+```
+┌─────────────┐    1. Normalizasyon          ┌─────────────┐
+│  Ham soru   ├─────────────────────────────>│  Normalize  │
+│ (typo'lu)   │   normalize_query()          │    soru     │
+└─────────────┘                              └──────┬──────┘
+                                                    │
+                        2. Embedding (vektor)       │
+                           embed_text()             ▼
+                                             ┌─────────────┐
+                                             │ Soru vektoru│
+                                             │ (E5, 384-d) │
+                                             └──────┬──────┘
+                                                    │
+            3. Tablo skorlama (semantic + lex + boosts)
+               score_tables()                       │
+                                                    ▼
+                                             ┌─────────────┐
+                                             │ Siralanmis  │
+                                             │  tablolar   │
+                                             └──────┬──────┘
+                                                    │
+                        4. Margin Gate (single/multi?)
+                           decide_table_mode()      │
+                                                    ▼
+                                             ┌─────────────┐
+                                             │ Secili 1-2  │
+                                             │   tablo     │
+                                             └──────┬──────┘
+                                                    │
+              5. Kolon skorlama (secili tablolar icinde)
+                 score_columns()                    │
+                                                    ▼
+                                             ┌─────────────┐
+                                             │ Top kolonlar│
+                                             │ (tip dahil) │
+                                             └─────────────┘
+```
+
+---
+
+## 3) Dosya Dosya Aciklamasi
+
+### 3.1 `app/main.py` — FastAPI uygulamasi
+
+| Fonksiyon | Ne yapar |
+|---|---|
+| `startup_warm_cache()` | Servis ayaga kalkarken schema embedding cache'ini onceden hazirlar. Ilk istek daha hizli olsun diye. |
+| `root()` | `GET /` — "API ayakta" mesaji. |
+| `health()` | `GET /health` — `{"status":"ok"}`. |
+| `normalize_and_embed(payload)` | `POST /normalize-and-embed` — ASIL endpoint. Tek satirda `run_query_pipeline(payload.query)` cagirir ve `NormalizeAndEmbedResponse` dondurur. |
+
+**Bagli oldugu modüller:**
+- `app.models` (istek/cevap tipleri)
+- `app.services.sorgu_hatti.run_query_pipeline` (tum is burada)
+- `app.services.retrieval.warm_schema_index` (cache isitma)
+
+---
+
+### 3.2 `app/models.py` — Veri semasi (Pydantic)
+
+```
+NormalizeRequest          -> {"query": "..."}
+ScoredTable               -> {"name": "...", "score": 0.72}
+ScoredColumn              -> {"table": "...", "column": "...", "type": "...", "score": 0.65}
+NormalizeAndEmbedResponse -> Butun alanlar (asagida)
+```
+
+`NormalizeAndEmbedResponse` alanlari:
+
+| Alan | Aciklama |
+|---|---|
+| `original_query` | Kullanicinin yazdigi ham sorgu |
+| `normalized_query` | Yazim duzeltilmis hali |
+| `provider` | `"local_model"` veya `"local"` (hash) |
+| `model` | Ornegin `"intfloat/multilingual-e5-small"` |
+| `embedding` | Soru vektoru (list[float]) |
+| `top_tables` | `[{name, score}, ...]` tum tablolar skor sirasiyla |
+| `top_columns` | `[{table, column, type, score}, ...]` |
+| `table_mode` | `"single-table"` veya `"multi-table"` |
+| `margin` | Top-1 ile Top-2 skor farki |
+| `selected_tables` | Kolon secimine giren tablo(lar) |
+
+---
+
+### 3.3 `app/services/normalizasyon.py` — Yazim duzeltme
+
+Amac: kullanicinin `"bakumı yapılan varliklarimi listel"` gibi bozuk yazilmis
+sorgusunu `"bakimi yapilan varliklarimi listele"` gibi duzgun hale getirmek.
+
+**Dis api (digerlerinin cagirdigi):**
+
+- `normalize_query(text: str) -> str` — tek giris noktasi.
+- `load_schema_terms() -> Set[str]` — retrieval.py'ye export edilmis.
+
+**Ic islem sirasi (`normalize_query` adimlari):**
+
+1. `_normalize_unicode_and_spaces(text)` — unicode normalize + fazla bosluklari temizle.
+2. `lower().translate(TR_ASCII_MAP)` — `ç->c`, `ğ->g`, `ı->i`, `İ->i` vs.
+3. Regex ile noktalama temizligi.
+4. `_split_compound_tokens(text)` — bitisik yazilmis kelimeleri ayirir (ornegin `odemetarihi -> odeme tarihi`).
+5. `_token_level_replace(text, TYPO_MAP)` — bilinen yanlis yazimlari duzeltir (`zman->zaman`).
+6. `_token_level_replace(text, DOMAIN_MAP)` — domain terimlerini standart formlarina cevirir (`ruhsat->ruhsatlar`).
+7. `_fuzzy_fix_text(text)` — kalan bilinmeyen token'lari schema'daki terimlerle fuzzy match yapip en yakinina cevirir (cutoff=0.84).
+
+**TYPO_MAP** / **DOMAIN_MAP** / **STATIC_KNOWN_TERMS** elle yazilmis
+sozluklerdir; yeni terim eklenecekse buralara yazilir.
+
+---
+
+### 3.4 `app/services/embedding.py` — Vektor uretimi
+
+**Dis api:**
+
+- `embed_text(text) -> (provider, model, vector)` — pipeline kullanir.
+- `embed_text_local(text) -> vector` — retrieval kullanir (sadece vektor).
+- `get_local_embedding_signature() -> str` — cache anahtari uretir.
+
+**Ic mantik:**
+
+- `.env` icindeki `EMBEDDING_PROVIDER` ve `LOCAL_EMBEDDING_MODE` degerlerine gore iki mod:
+  1. **semantic (varsayilan):** `sentence-transformers` ile `intfloat/multilingual-e5-small` modelini yukler, E5'in bekledigi gibi `"query: ..."` prefix ekler, normalize edilmis vektor doner.
+  2. **hash (fallback):** `sha256`-tabanli bir hash projection. Model indirilmeden calisir, kalite dusuk; ama agir bagimlilik olmadan proje calissin diye var.
+
+- `@lru_cache(maxsize=1)` ile model bir kez yuklenir; sonraki cagrilar ayni nesneyi kullanir.
+
+---
+
+### 3.5 `app/services/retrieval.py` — Schema index + skorlama (ASIL BEYIN)
+
+Bu dosya iki is yapar:
+
+#### A) Schema indexleme (bir kereye mahsus)
+
+```
+load_schema_dict()       -> app/schema.json'u yukle
+load_schema_index()      -> her tablo ve her kolon icin embedding uret
+warm_schema_index()      -> cache'i zorla yeniden uret
+_read/_write_index_cache -> app/cache/schema_index_cache.json
+```
+
+Fikir: schema'daki ~16 tablo ve ~150 kolon icin **baştan** embedding hesaplanir, `app/cache/` icine yazilir. Her soruda tekrar hesaplama yapilmaz. Cache key schema dosyasinin mtime'i + model imzasi; schema degisince otomatik invalidate olur.
+
+#### B) Skorlama
+
+**`score_tables(normalized_query, top_k_tables)`:**
+
+- Sorgunun embedding'ini al.
+- Her tablo icin:
+  - `sem` = `cosine_similarity(soru_vektoru, tablo_vektoru)`
+  - `lex` = ortak token orani (lexical overlap)
+  - `score = 0.7*lex + 0.2*sem + rule_boost + human_phrase_boost + contextual_boost`
+- Skora gore sirala, top-k doneriz.
+- Kolon skorlama icin gereken 3 bilgi doner: `(sirali_liste, sirali_isim_listesi, top_1_isim)`.
+
+**`score_columns(normalized_query, top_k_columns, top_table_names, top_table_name)`:**
+
+- Her kolon icin benzer skor hesabi + iki ozel bonus:
+  - `+0.12` eger kolonun tablosu `top_table_names` setinde
+  - `+0.22` ekstra eger kolonun tablosu = `top_table_name` (yani multi-table'da verilmez)
+- Siralar, top-k doner.
+
+#### C) Boost sozlukleri
+
+- **`TABLE_HINTS`** : token bazli `{Bakimlar: {"bakim","servis"}, ...}`
+- **`HUMAN_TABLE_KEYWORDS`** : insan diliyle ifadeler `{Sigortalar: {"kasko","dask"}, ...}`
+- **`COLUMN_HINTS`**, **`HUMAN_COLUMN_KEYWORDS`** : ayni mantigin kolon hali
+- **`contextual_table_boost` / `contextual_column_boost`** : "vergi + tarih birlikte varsa Vergiler++" gibi kuralli spot bonuslar
+
+Bu sozlukler E5 modelinin eksik kaldigi yerlerde domain bilgisi enjekte eder.
+Schema buyurse bakim yuku olur; ileride `schema.json` icine gomulmesi tartisiliyor (bkz `EVAL_REPORT.md`).
+
+---
+
+### 3.6 `app/services/sorgu_hatti.py` — Uretim pipeline'i
+
+En onemli dosyalardan biri. FastAPI ve run_tests.py buradan gecer.
+
+```python
+MARGIN_GATE_THRESHOLD = 0.30   # gold set sweep ile secilen esik
+
+def decide_table_mode(top_tables, threshold) -> (mode, margin, selected):
+    # margin gate: top1 - top2 >= threshold ise single, degilse multi
+
+def run_query_pipeline(user_query) -> NormalizeAndEmbedResponse:
+    1. normalize_query(user_query)            # normalizasyon.py
+    2. embed_text(normalized)                  # embedding.py
+    3. score_tables(normalized, total_tables)  # retrieval.py -> sirali liste
+    4. decide_table_mode(top_tables)           # margin gate
+    5. score_columns(normalized, total_columns, selected_tables, effective_top1)
+    6. NormalizeAndEmbedResponse(...) doner
+```
+
+Hemen her seyin bir araya geldigi orkestra-sefi burasi.
+
+---
+
+### 3.7 `scripts/run_tests.py` — INTERAKTIF TESTER (ozellikle detayli)
+
+Bu script "insanca deneme" amaciyla yazildi. Uc moddan biri calisir:
+
+1. **Interaktif** : `python scripts/run_tests.py` → Soru> prompt'u
+2. **Tek seferlik** : `python scripts/run_tests.py "soru..."` → bir soru calistir, cikis
+3. **Hazir set** : `python scripts/run_tests.py --set basic|user_like|noisy_20`
+
+#### 3.7.1 Import akisi
+
+```python
+sys.path.append(os.path.dirname(os.path.dirname(__file__)))
+# -> ara_katman/ klasorunu PYTHONPATH'e ekler. Boylece `from app....` calisir.
+
+from app.main import normalize_and_embed
+from app.models import NormalizeRequest
+```
+
+- `normalize_and_embed` : `app/main.py` icindeki FastAPI handler fonksiyonu.
+  Bu fonksiyon aslinda FastAPI endpoint'i; ama Python fonksiyonu oldugu icin dogrudan cagrilabilir. Icinde `run_query_pipeline(payload.query)` var.
+- `NormalizeRequest` : sadece `{"query": "..."}` tasiyan Pydantic modeli.
+
+**Kritik:** Burada HTTP sunucusu/uvicorn kullanilmiyor. Script `run_query_pipeline`'i dogrudan fonksiyon cagrisi olarak kullaniyor; bu yuzden API acmaya gerek kalmadan hizli test yapabiliyoruz.
+
+#### 3.7.2 `TEST_SETS` — hazir soru seti sozlukleri
+
+Uc liste:
+
+- `basic` : 5 hafif typo'lu soru
+- `user_like` : 5 "dogru yazilmis" soru
+- `noisy_20` : 20 agir typo/kisaltmali zor soru
+
+**Not:** Bu setler kuculuk/hizli smoke-test icin. Asil degerlendirme
+`data/test_soruları.json` (348 soru) uzerinden `evaluate.py` ile yapilir.
+
+#### 3.7.3 `_print_result(query, top_k_tables=3, top_k_cols=5)` — kalbin atligi yer
+
+Adim adim ne oluyor:
+
+```python
+r = normalize_and_embed(NormalizeRequest(query=query))
+```
+
+Bu cagri `app/main.py → normalize_and_embed → run_query_pipeline` zincirini calistirir. Donen `r` bir `NormalizeAndEmbedResponse`; yukarida listelenen tum alanlar icinde olur.
+
+Ardindan `print` kisminda:
+
+- `r.normalized_query` → normalizasyondan cikan hali
+- `r.provider`, `r.model` → hangi embedding modeli kullandi
+- `r.table_mode`, `r.margin`, `r.selected_tables` → margin gate karari
+
+**Top tablolar basimi** (top-3):
+
+```python
+for t in r.top_tables[:top_k_tables]:
+    marker = " *" if t.name in r.selected_tables else "  "
+    print(f" {marker} {t.name:<30s} score={t.score:.4f}")
+```
+
+Seçili tablolar `*` ile isaretlenir.
+
+**Top kolonlar basimi** — iki farkli format:
+
+```python
+if r.table_mode == "multi-table" and r.selected_tables:
+    # Her secili tablo icin ayri grupla. Tablo basina per_table_k kolon.
+    per_table_k = max(3, top_k_cols // max(1, len(r.selected_tables)))
+    for tbl in r.selected_tables:
+        tbl_cols = [c for c in r.top_columns if c.table == tbl][:per_table_k]
+        ...
+else:
+    # Single-table: duz liste
+    for c in r.top_columns[:top_k_cols]:
+        ...
+```
+
+Multi-table modda kullanicinin iki tablonun da kolonlarini gormesi icin ozellikle gruplanir.
+
+#### 3.7.4 `run_set(name)` — hazir set ile toplu test
+
+Basitce `TEST_SETS[name]`'den soru listesini alir, her biri icin `_print_result`.
+
+#### 3.7.5 `run_interactive()` — terminalden giris alan dongu
+
+```python
+while True:
+    q = input("\nSoru> ").strip()
+    if not q or q.lower() in {"exit", "quit", "q"}:
+        break
+    _print_result(q)
+```
+
+- Bos satir, `exit`, `quit`, `q` → cikis
+- `EOFError` / `KeyboardInterrupt` (Ctrl+C) → temiz cikis
+
+#### 3.7.6 `main()` + argparse
+
+```python
+parser.add_argument("query", nargs="*")
+parser.add_argument("--set", choices=[...])
+```
+
+- `--set X` verilmis → `run_set(X)`
+- Pozisyonel arg verilmis → tek soru
+- Hicbiri yoksa → `run_interactive()`
+
+#### 3.7.7 run_tests.py'nin bagli oldugu her sey
+
+```
+run_tests.py
+  └─ from app.main import normalize_and_embed
+       └─ from app.services.sorgu_hatti import run_query_pipeline
+            ├─ from app.services.normalizasyon import normalize_query
+            │    └─ from app.services.retrieval import load_schema_terms
+            ├─ from app.services.embedding import embed_text
+            │    └─ sentence-transformers / hash fallback
+            └─ from app.services.retrieval import
+                 ├─ get_schema_item_counts
+                 ├─ score_tables
+                 │    └─ embed_text_local + cosine_similarity + boost'lar
+                 └─ score_columns
+                      └─ embed_text_local + cosine_similarity + boost'lar
+  └─ from app.models import NormalizeRequest
+```
+
+Yani `run_tests.py`, tek satir `normalize_and_embed(...)` cagrisi ile **tum** normalize+embedding+retrieval+gate pipeline'ini tetiklemis oluyor.
+
+---
+
+### 3.8 `scripts/evaluate.py` — Gold set degerlendirici
+
+- `data/test_soruları.json` yukler (348 etiketli soru).
+- Her soruda `normalize_and_embed` cagirir, sonucu **beklenen hedef** ile karsilastirir:
+  - `Table@1` : top-1 tablo dogrulugu
+  - `Table@K` : top-k icinde en az biri var mi
+  - `TblRecall` : beklenen tablolarin top-k icinde ne kadari var
+  - `ColRecall` : beklenen (tablo, kolon) ikililerinin top-k kolon icinde ne kadari var
+  - `ModeOK` : single/multi karari dogru mu
+- `--sweep` argumani ile ayni turdan uretilen `top_tables`'lari birden fazla threshold icin post-hoc yeniden degerlendirir. Bu sayede ayni modeli tekrar tekrar calistirmadan threshold sweep yapar.
+- Cikti: konsola tablo + `data/eval_report.json` + (isterse) kacan sorular listesi.
+
+---
+
+### 3.9 `scripts/sql_pipeline.py` — Filter + SQL + Dogrulama
+
+Uc adim tek dosyada:
+
+1. **`llm_filter_generate(query, use_mock=False)`** — Ollama'ya HTTP POST edip structured filter ister (`{table, column, type, operator, value}`). Ollama kapaliysa / mock moddaysa `mock_llm_filter_generate` kullanilir. `_coerce_filter_to_schema` fuzzy match ile LLM'in verdigi isimleri schema'ya sabitler (halüsinasyon koruma).
+2. **`generate_sql(filter_info)`** — deterministik olarak `SELECT * FROM T WHERE C op V;` uretir. `LIKE` icin `'%...%'`, `BETWEEN` icin `BETWEEN a AND b`.
+3. **`validate_and_finalize_sql(sql, filter_info)`** — `validate_sql` + `_looks_reasonable` + (opsiyonel) SQLite execution. Invalid ise `fallback_sql` dondurur.
+
+CLI demo: `python scripts/sql_pipeline.py --mock` → 3 ornek sorguyu uctan uca gosterir.
+
+**Kimler import eder:** `build_finetune_dataset.py`.
+
+---
+
+### 3.10 `scripts/build_finetune_dataset.py` — JSONL uretici
+
+NL->SQL fine-tune verisi olusturur. Akis:
+
+- `TEST_SETS` veya holdout setinden baslangic sorgulari.
+- Her sorgu icin `generate_edgecase_variants` ile typo'lu varyantlar uretir.
+- Her varyanti `build_one_sql` uzerinden SQL'e cevirir:
+  - Oncelik: `llm_filter_generate` → `generate_sql`
+  - Basarisiz: retrieval top-1 ile basit WHERE uretip fallback
+- `validate_sql` ile filtreler.
+- Dedup yapar, `data/nl2sql_finetune.jsonl` dosyasina yazar.
+
+Format: `{"prompt": "<nl soru>", "completion": "<sql>;"}`.
+
+---
+
+### 3.11 `scripts/_archive/` — Eski deney scriptleri
+
+asama_1..4 dosyalari tarihsel amacli saklandi; uretim hattinda kullanilmiyor.
+Ici deney notlari ve tarihsel metrik raporlariyla dolu; yeni katki yaparken
+okumak gerekebilir ama import edilmez.
+
+---
+
+## 4) Veri Akisi Ornegi (uctan uca)
+
+Diyelim kullanici sunu yazdi:
+
+```
+Soru> bakumı yapılan varliklarimi listel
+```
+
+Ne oluyor, adim adim:
+
+1. **`run_tests.py:_print_result`** cagirir →
+   `normalize_and_embed(NormalizeRequest(query="bakumı yapılan varliklarimi listel"))`.
+
+2. **`app/main.py:normalize_and_embed`** → `run_query_pipeline(query)`.
+
+3. **`app/services/sorgu_hatti.py:run_query_pipeline`**:
+
+   a. `normalize_query("bakumı yapılan varliklarimi listel")` →
+      `"bakimi yapilan varliklarimi listele"`
+      (TR_ASCII + typo_map: `bakumı->bakimi`, `listel->listele`).
+
+   b. `embed_text("bakimi yapilan varliklarimi listele")` →
+      `("local_model", "intfloat/multilingual-e5-small", [0.12, -0.08, ...])`.
+
+   c. `score_tables(...)` tum 16 tabloyu skorlar. Ornek top-3:
+      ```
+      Bakimlar  score=1.18
+      Varliklar score=0.43
+      Bakimlar'dan farki = 0.75 > 0.30
+      ```
+
+   d. `decide_table_mode(top_tables, 0.30)` →
+      `("single-table", 0.75, ["Bakimlar"])`.
+
+   e. `score_columns(..., top_table_names=["Bakimlar"], top_table_name="Bakimlar")`
+      kolonlari skorlar. Bakimlar'a ait kolonlar +0.12+0.22 bonus alir, top-5'e girer:
+      ```
+      Bakimlar.BakimTarihi       (timestamptz)
+      Bakimlar.BakimTipiAdi      (text)
+      Bakimlar.SonrakiBakimTarihi(timestamptz)
+      ...
+      ```
+
+   f. `NormalizeAndEmbedResponse(...)` doner.
+
+4. **`run_tests.py:_print_result`** cevap uzerinde format yapar ve terminale basar:
+
+```
+Soru        : bakumı yapılan varliklarimi listel
+Normalized  : bakimi yapilan varliklarimi listele
+Provider    : local_model (intfloat/multilingual-e5-small)
+Mode        : single-table  (margin=0.7500, selected=Bakimlar)
+Top tablolar:
+  * Bakimlar      score=1.1800
+    Varliklar     score=0.4300
+    ...
+Top kolonlar:
+  - Bakimlar BakimTarihi        (timestamptz) score=0.9200
+  - Bakimlar BakimTipiAdi       (text       ) score=0.8500
+  ...
+```
+
+---
+
+## 5) Cagri Grafi (kim kimi cagiriyor)
+
+```
+run_tests.py       ───┐
+evaluate.py        ───┼──> app.main.normalize_and_embed ──> sorgu_hatti.run_query_pipeline
+build_finetune_*.py ──┤                                          │
+                      │                                          ├──> normalizasyon.normalize_query
+                      │                                          │        └──> retrieval.load_schema_terms
+                      │                                          ├──> embedding.embed_text
+                      │                                          ├──> retrieval.score_tables
+                      │                                          │        └──> embedding.embed_text_local
+                      │                                          ├──> sorgu_hatti.decide_table_mode
+                      │                                          └──> retrieval.score_columns
+                      │                                                   └──> embedding.embed_text_local
+                      │
+                      └──> sql_pipeline.llm_filter_generate (Ollama)
+                             ├──> retrieval.score_tables  (schema map aday indirme)
+                             └──> _coerce_filter_to_schema
+```
+
+Ve `sql_pipeline.generate_sql` + `validate_and_finalize_sql` stringler uzerinde calisir; baska modul cagirmaz.
+
+---
+
+## 6) Sik Sorulan Sorular
+
+**S: Neden `run_tests.py` icinde uvicorn/HTTP yok?**
+
+Yok, cünkü `normalize_and_embed` bir Python fonksiyonu; FastAPI decorator'u onu endpoint yapar ama dogrudan da cagrilabilir. Test iceriginde HTTP katmanina gerek yok; ayni pipeline daha hizli calisir.
+
+**S: Schema degistirince ne olur?**
+
+`app/schema.json` degistiginde `_schema_cache_key()` degisir, cache otomatik yeniden uretilir. Elle temizlemek istenirse `app/cache/` silinebilir.
+
+**S: `threshold=0.30` nerede kullaniliyor?**
+
+`app/services/sorgu_hatti.py:MARGIN_GATE_THRESHOLD`. `decide_table_mode`'un default argumani. Calibration sonucu secildi (bkz. `data/EVAL_REPORT.md`).
+
+**S: E5 modeli indirilemezse?**
+
+`embedding.py:_load_sentence_transformer()` model yukleyemezse `None` doner → hash fallback devreye girer (`_local_embedding`). Kalite dusuk ama sistem ayakta kalir.
+
+**S: Boost sozluklerini nereye ekleyeyim?**
+
+Yeni bir table synonym → `retrieval.py:HUMAN_TABLE_KEYWORDS[tablo]` setine ekle.
+Yeni bir kolon synonym → `retrieval.py:HUMAN_COLUMN_KEYWORDS[(tablo, kolon)]`.
+Ileride `schema.json` icine tasinacak (tech-debt).
+
+---
+
+## 7) Ekleme/Degisiklik Yapmak Isterken
+
+| Ihtiyac | Dokunulacak yer |
+|---|---|
+| Yeni tablo eklemek | `app/schema.json` + gerekirse `retrieval.py:TABLE_HINTS` |
+| Yeni typo eslemesi | `app/services/normalizasyon.py:TYPO_MAP` |
+| Threshold degistirmek | `app/services/sorgu_hatti.py:MARGIN_GATE_THRESHOLD` |
+| Kolon sinonimi | `retrieval.py:HUMAN_COLUMN_KEYWORDS` |
+| Yeni endpoint | `app/main.py` |
+| Farkli embedding modeli | `.env` icinde `LOCAL_EMBEDDING_MODEL` |
+| Yeni test seti | `run_tests.py:TEST_SETS` sozlugune ekle |
+| Gold set eval metrigi | `evaluate.py:evaluate()` |
