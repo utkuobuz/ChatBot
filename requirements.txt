@@ -1,0 +1,18 @@
+# Web + API
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+pydantic>=2.7,<3.0
+python-dotenv>=1.0,<2.0
+
+# Embedding (semantic local model)
+# sentence-transformers uzerinden intfloat/multilingual-e5-small modeli
+# ilk calistirmada HuggingFace Hub'dan otomatik indirilir (~470 MB).
+# Model adi .env icinde LOCAL_EMBEDDING_MODEL ile ayarlanir.
+sentence-transformers>=3.0,<4.0
+
+# sentence-transformers ile birlikte gelir ama acikca belirtiyoruz.
+# (Tutarli surum hatalarina karsi guvence.)
+torch>=2.2,<3.0
+transformers>=4.41,<5.0
+huggingface-hub>=0.23,<1.0
+numpy>=1.26,<3.0

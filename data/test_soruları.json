@@ -1,0 +1,5636 @@
+[
+  {
+    "level": 1,
+    "question": "Bakım türü 'Yıllık Bakım' olan araçların listesini ver.",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "BakimTipiAdi",
+        "operator": "=",
+        "value": "Yıllık Bakım"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Arıza Bakım gören varlıkların güncel ekspertiz TL değerleri nelerdir?",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "BakimTipiAdi",
+        "operator": "=",
+        "value": "Arıza Bakım"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "10.000 Bakım işlemi yapılan araçların, 2024 yılına ait güncel emlak/varlık beyan değerleri ve kasko sigorta poliçe başlangıç tarihleri nelerdir?",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "BakimTipiAdi",
+        "operator": "=",
+        "value": "10.000 Bakım"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "BeyanDonemi",
+        "operator": "=",
+        "value": "2024"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "BaslangicTarihi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Bakım tarihi 2024 yılından sonra olan tüm servis kayıtları.",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "BakimTarihi",
+        "operator": ">=",
+        "value": "2024-01-01T00:00:00Z"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Son bir ay içinde bakıma giren varlıkların mülkiyetlerindeki hisse pay oranlarını getir.",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "BakimTarihi",
+        "operator": ">=",
+        "value": "2023-01-01T00:00:00Z" 
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "HissePay"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "2023 yılı içerisinde bakımı yapılan varlıkların, mevcut yasal kullanım alanları (m2) ve güncel kira sözleşmesi bitiş tarihleri nedir?",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "BakimTarihi",
+        "operator": ">=",
+        "value": "2023-01-01T00:00:00Z"
+      },
+      {
+        "table": "Yapilar",
+        "column": "YasalKullanimAlani"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "BitisTarihi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Servis maliyeti 50.000 TL üzerinde olan bakım faturalarını listele.",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "TutarTL",
+        "operator": ">",
+        "value": "50000"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Bakım faturası 10.000 TL'yi geçen binaların inşaat ruhsat tarihlerini görmek istiyorum.",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "TutarTL",
+        "operator": ">",
+        "value": "10000"
+      },
+      {
+        "table": "Yapilar",
+        "column": "BinaRuhsatTarihi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Masrafı 20.000 TL altında olan bakımlı varlıkların, ödenmemiş Taşıt Vergisi tutarları ve aktif devam eden dava dosyalarının konuları nelerdir?",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "TutarTL",
+        "operator": "<",
+        "value": "20000"
+      },
+      {
+        "table": "Vergiler",
+        "column": "VergiTipiAd",
+        "operator": "=",
+        "value": "Taşıt Vergisi"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "Konu"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Gelecek bakım tarihi 2025 yılına sarkan araçları listele.",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "SonrakiBakimTarihi",
+        "operator": ">=",
+        "value": "2025-01-01T00:00:00Z"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Sonraki bakım zamanı bu yıl sonuna kadar olan varlıkların güncel piyasa değeri (Ekspertiz TL) nedir?",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "SonrakiBakimTarihi",
+        "operator": "<=",
+        "value": "2024-12-31T23:59:59Z"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Gelecek bakım tarihi 2026'da olan varlıkların mevcut kullanım şekilleri ve kasko sigorta poliçe bitiş tarihleri nelerdir?",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "SonrakiBakimTarihi",
+        "operator": ">=",
+        "value": "2026-01-01T00:00:00Z"
+      },
+      {
+        "table": "Yapilar",
+        "column": "KullanimSekli"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "BitisTarihi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Bakım firması 'Otokoç' olan kayıtları bul.",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "BakimFirmasi",
+        "operator": "=",
+        "value": "Otokoç"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "'Doğuş Oto' tarafından bakımı yapılan araçların motor numaralarını getir.",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "BakimFirmasi",
+        "operator": "=",
+        "value": "Doğuş Oto"
+      },
+      {
+        "table": "Ruhsatlar",
+        "column": "MotorNo"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "'Birmot' servisinin bakım yaptığı varlıkların garanti bitiş tarihleri ve bağlı bulundukları sözleşmelerin tipleri nelerdir?",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "BakimFirmasi",
+        "operator": "=",
+        "value": "Birmot"
+      },
+      {
+        "table": "Garantiler",
+        "column": "BitisTarihi"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "SozlesmeTipiAd"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Bakım açıklamasında 'motor revizyonu' geçen işlemleri bul.",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "Aciklama",
+        "operator": "=",
+        "value": "motor revizyonu"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Açıklamasında 'şanzıman' yazan bakımların ait olduğu mülkiyetlerin malik adlarını listele.",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "Aciklama",
+        "operator": "=",
+        "value": "şanzıman"
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "MalikAdSoyad"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Bakım açıklaması 'ağır hasar' içeren kayıtların kasko poliçeleri (sigorta tipi) ve devam eden hukuk dosyası konuları nedir?",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "Aciklama",
+        "operator": "=",
+        "value": "ağır hasar"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "SigortaTipiAd"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "Konu"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Servis masrafı 1000 Dolar üzeri olan bakım faturaları.",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "TutarUSD",
+        "operator": ">",
+        "value": "1000"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "500 Dolar'dan fazla bakım masrafı olan varlıkların kira sözleşmelerinin aylık USD bedelleri nedir?",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "TutarUSD",
+        "operator": ">",
+        "value": "500"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "TutarUSD"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "2000 Dolar üstü bakım maliyeti çıkarılan araçların, tescil tarihleri ve ödenmiş dövizli (USD) gider tutarları nelerdir?",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "TutarUSD",
+        "operator": ">",
+        "value": "2000"
+      },
+      {
+        "table": "Ruhsatlar",
+        "column": "TescilTarihi"
+      },
+      {
+        "table": "Giderler",
+        "column": "TutarUSD"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "500 Euro üzerinde ödenen bakım faturaları.",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "TutarEUR",
+        "operator": ">",
+        "value": "500"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Bakım tutarı 1000 Euro üzeri olan varlıkların değerleme raporu tarihlerini getir.",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "TutarEUR",
+        "operator": ">",
+        "value": "1000"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "RaporTarihi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Euro cinsinden 5000 EUR üstü bakım yapılan varlıkların, yurt dışı kaynaklı Euro vergi borçları ve euro üzerinden yapılan sözleşme tarafları kimlerdir?",
+    "expected_targets": [
+      {
+        "table": "Bakimlar",
+        "column": "TutarEUR",
+        "operator": ">",
+        "value": "5000"
+      },
+      {
+        "table": "Vergiler",
+        "column": "TutarEUR"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "Taraf"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Piyasa değeri 10 milyon liranın üstünde olan yerleri bir döksene bana.",
+    "expected_targets": [
+      {
+        "table": "Degerlemeler",
+        "column": "TutarTL",
+        "operator": ">",
+        "value": "10000000"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Ekspertiz değeri 5 milyon TL'den az olan mülklerin, belediyedeki asgari bina rayiçleri ne durumda, kontrol edelim.",
+    "expected_targets": [
+      {
+        "table": "Degerlemeler",
+        "column": "TutarTL",
+        "operator": "<",
+        "value": "5000000"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariBinaBedeli"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Değerleme tutarı 20 milyon lirayı aşan taşınmazların güncel tapu alanlarını (m2) ve bizdeki hisse paylarını çıkarır mısın?",
+    "expected_targets": [
+      {
+        "table": "Degerlemeler",
+        "column": "TutarTL",
+        "operator": ">",
+        "value": "20000000"
+      },
+      {
+        "table": "Tapular",
+        "column": "ATYuzOlcumu"
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "HissePay"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Dolar bazında 500 bin USD'yi geçen ekspertiz raporlarını listeleyelim.",
+    "expected_targets": [
+      {
+        "table": "Degerlemeler",
+        "column": "TutarUSD",
+        "operator": ">",
+        "value": "500000"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Değeri 1 milyon doların üstünde olan yerlerin, aylık dolar bazlı kira sözleşme bedellerine bakabilir miyiz?",
+    "expected_targets": [
+      {
+        "table": "Degerlemeler",
+        "column": "TutarUSD",
+        "operator": ">",
+        "value": "1000000"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "TutarUSD"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Ekspertiz değeri 2 milyon doları bulan mülklerin dolar üzerinden ödenen vergilerini ve onlarla ilgili devam eden icra dosyalarının konularını getir.",
+    "expected_targets": [
+      {
+        "table": "Degerlemeler",
+        "column": "TutarUSD",
+        "operator": ">=",
+        "value": "2000000"
+      },
+      {
+        "table": "Vergiler",
+        "column": "TutarUSD"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "Konu"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Euro cinsinden piyasa değeri girilmiş olan (sıfırdan büyük) raporlar hangileri?",
+    "expected_targets": [
+      {
+        "table": "Degerlemeler",
+        "column": "TutarEUR",
+        "operator": ">",
+        "value": "0"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Piyasa değeri 100 bin Euro'dan fazla olan gayrimenkullerin Euro bazlı sigorta primleri ne kadar?",
+    "expected_targets": [
+      {
+        "table": "Degerlemeler",
+        "column": "TutarEUR",
+        "operator": ">",
+        "value": "100000"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "TutarEUR"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Değeri 500 bin Euro üstü hesaplanan tesislerin, dövizli euro giderlerini ve bu binaların toplam kat sayılarını döker misin?",
+    "expected_targets": [
+      {
+        "table": "Degerlemeler",
+        "column": "TutarEUR",
+        "operator": ">",
+        "value": "500000"
+      },
+      {
+        "table": "Giderler",
+        "column": "TutarEUR"
+      },
+      {
+        "table": "Yapilar",
+        "column": "BinaToplamKatSayisi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Geçen sene (2023) çıkan değerleme raporlarını bir görebilir miyim?",
+    "expected_targets": [
+      {
+        "table": "Degerlemeler",
+        "column": "RaporTarihi",
+        "operator": ">=",
+        "value": "2023-01-01T00:00:00Z"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "2024 başından beri ekspertizi yapılan binaların mevcut kullanım alanları kaç m2?",
+    "expected_targets": [
+      {
+        "table": "Degerlemeler",
+        "column": "RaporTarihi",
+        "operator": ">=",
+        "value": "2024-01-01T00:00:00Z"
+      },
+      {
+        "table": "Yapilar",
+        "column": "MevcutKullanimAlani"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Rapor tarihi 2022 öncesinde kalan eski mülklerin ruhsat tescil tarihlerine ve onlarla ilgili davacı olduğumuz hukuk dosyalarına bir bakalım.",
+    "expected_targets": [
+      {
+        "table": "Degerlemeler",
+        "column": "RaporTarihi",
+        "operator": "<",
+        "value": "2022-01-01T00:00:00Z"
+      },
+      {
+        "table": "Ruhsatlar",
+        "column": "TescilTarihi"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "TarafAdi1"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Satış durumu 'Satışı Güç' olarak işaretlenmiş mülkleri listeler misin?",
+    "expected_targets": [
+      {
+        "table": "Degerlemeler",
+        "column": "SatilabilirlikTuruAdi",
+        "operator": "=",
+        "value": "Satışı Güç"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Piyasada 'Satılabilir' denilen yerlerin yapı kalitesi lüks mü standart mı, kontrol edelim.",
+    "expected_targets": [
+      {
+        "table": "Degerlemeler",
+        "column": "SatilabilirlikTuruAdi",
+        "operator": "=",
+        "value": "Satılabilir"
+      },
+      {
+        "table": "Yapilar",
+        "column": "YapiKalitesi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Satılabilirliği 'Satılamaz' görünen sorunlu taşınmazların imar planı notlarına ve mülkiyet edinim sebeplerine acilen bakmamız lazım.",
+    "expected_targets": [
+      {
+        "table": "Degerlemeler",
+        "column": "SatilabilirlikTuruAdi",
+        "operator": "=",
+        "value": "Satılamaz"
+      },
+      {
+        "table": "Imarlar",
+        "column": "PlanNotlari"
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "EdinmeSebebi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Sadece 2024 beyan dönemi olan emlak kayıtlarını listeleyelim.",
+    "expected_targets": [
+      {
+        "table": "EmlakBeyan",
+        "column": "BeyanDonemi",
+        "operator": "=",
+        "value": "2024"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "2023 beyan dönemine ait emlak kayıtlarının tapuda hangi illerde olduğunu çıkarır mısın?",
+    "expected_targets": [
+      {
+        "table": "EmlakBeyan",
+        "column": "BeyanDonemi",
+        "operator": "=",
+        "value": "2023"
+      },
+      {
+        "table": "Tapular",
+        "column": "IlAd"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "2025 beyan dönemindeki varlıklar için ödenen Konut Vergisi tutarlarını ve bu mülklerin sigorta firmalarını bir dökelim.",
+    "expected_targets": [
+      {
+        "table": "EmlakBeyan",
+        "column": "BeyanDonemi",
+        "operator": "=",
+        "value": "2025"
+      },
+      {
+        "table": "Vergiler",
+        "column": "VergiTipiAd",
+        "operator": "=",
+        "value": "Konut Vergisi"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "SigortaFirmasi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Sokak rayiç bedeli 10 bin liranın üzerinde olan yerleri görebilir miyiz?",
+    "expected_targets": [
+      {
+        "table": "EmlakBeyan",
+        "column": "SokakRayicBedeli",
+        "operator": ">",
+        "value": "10000"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Sokak rayici 5000 TL'den az olan mülklerin tapudaki mahalle bilgilerine bir bakalım.",
+    "expected_targets": [
+      {
+        "table": "EmlakBeyan",
+        "column": "SokakRayicBedeli",
+        "operator": "<",
+        "value": "5000"
+      },
+      {
+        "table": "Tapular",
+        "column": "Mahalle"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Sokak rayiç bedeli 20 binin üstüne çıkan değerli lokasyonların, imar planlarındaki TAKS oranlarını ve varsa mevcut kira sözleşmelerinin taraflarını getir.",
+    "expected_targets": [
+      {
+        "table": "EmlakBeyan",
+        "column": "SokakRayicBedeli",
+        "operator": ">",
+        "value": "20000"
+      },
+      {
+        "table": "Imarlar",
+        "column": "Taks"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "Taraf"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Asgari arsa değeri 2 milyon liranın altında kalan arazileri bir filtrele.",
+    "expected_targets": [
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariArsaBedeli",
+        "operator": "<",
+        "value": "2000000"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Arsa asgari bedeli 1 milyonu aşan yerlerde, bizim hissemize düşen metrekareleri kontrol etmemiz lazım.",
+    "expected_targets": [
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariArsaBedeli",
+        "operator": ">",
+        "value": "1000000"
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "HisseyeDusenMetreKare"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Asgari arsa metrekare değeri 500 TL'den ucuz olan yerlerin, kullanım şekillerini ve en son yapılan ekspertiz (piyasa) değerlerini acilen çıkar.",
+    "expected_targets": [
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariArsaBedeli",
+        "operator": "<",
+        "value": "500"
+      },
+      {
+        "table": "Yapilar",
+        "column": "KullanimSekli"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Bina vergi değeri 3 milyon liradan fazla olan konutları dök.",
+    "expected_targets": [
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariBinaBedeli",
+        "operator": ">",
+        "value": "3000000"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Asgari bina bedeli 5 milyonun üstündeki yapıların toplam kat sayılarını bir görelim.",
+    "expected_targets": [
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariBinaBedeli",
+        "operator": ">",
+        "value": "5000000"
+      },
+      {
+        "table": "Yapilar",
+        "column": "BinaToplamKatSayisi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Bina bedeli 10 milyon TL'yi geçen lüks mülklerin kasko (sigorta) poliçesi bitiş tarihlerine ve varsa üzerlerindeki icra (hukuk) dosyalarına bakabilir miyiz?",
+    "expected_targets": [
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariBinaBedeli",
+        "operator": ">",
+        "value": "10000000"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "BitisTarihi"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "DosyaNo"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Toplam emlak beyan değeri (matrah) 15 milyon lirayı geçen kayıtlar hangileri?",
+    "expected_targets": [
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariToplamEmlakBeyanDegeri",
+        "operator": ">",
+        "value": "15000000"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Toplam beyan değeri 8 milyondan az olan yerler için ödenen yıllık emlak vergisi tutarlarına (TL) bir göz atalım.",
+    "expected_targets": [
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariToplamEmlakBeyanDegeri",
+        "operator": "<",
+        "value": "8000000"
+      },
+      {
+        "table": "Vergiler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Vergi matrahı (toplam beyan değeri) 50 milyonu aşan devasa tesislerin, mülkiyet edinim tarihlerini ve imar durumlarındaki Hmax (yükseklik) izinlerini raporlar mısın?",
+    "expected_targets": [
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariToplamEmlakBeyanDegeri",
+        "operator": ">",
+        "value": "50000000"
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "EdinmeTarihi"
+      },
+      {
+        "table": "Imarlar",
+        "column": "Hmax"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Genişletilmiş Garanti kapsamındaki cihazları bir listeleyelim.",
+    "expected_targets": [
+      {
+        "table": "Garantiler",
+        "column": "GarantiTipiAdi",
+        "operator": "=",
+        "value": "Genişletilmiş Garanti"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Garanti kapsamındaki araçların kasko (sigorta) poliçe tiplerini kontrol etmemiz lazım.",
+    "expected_targets": [
+      {
+        "table": "Garantiler",
+        "column": "GarantiTipiAdi",
+        "operator": "=",
+        "value": "Garanti"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "SigortaTipiAd"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Genişletilmiş Garanti paketi olan varlıkların güncel ekspertiz (TL) değerlerini ve onlara zimmetli kullanıcıların ad soyad bilgilerini acil getir.",
+    "expected_targets": [
+      {
+        "table": "Garantiler",
+        "column": "GarantiTipiAdi",
+        "operator": "=",
+        "value": "Genişletilmiş Garanti"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "TutarTL"
+      },
+      {
+        "table": "VarlikKullanicilar",
+        "column": "AdSoyad"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Geçen ay (2024 Ocak) garantisi başlayan kayıtları bir dökelim.",
+    "expected_targets": [
+      {
+        "table": "Garantiler",
+        "column": "BaslangicTarihi",
+        "operator": ">=",
+        "value": "2024-01-01T00:00:00Z"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "2023'te garantisi devreye giren cihazlara hangi servis firmalarının bakım yaptığını bir görebilir miyiz?",
+    "expected_targets": [
+      {
+        "table": "Garantiler",
+        "column": "BaslangicTarihi",
+        "operator": ">=",
+        "value": "2023-01-01T00:00:00Z"
+      },
+      {
+        "table": "Bakimlar",
+        "column": "BakimFirmasi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Bu yıl başından itibaren garantisi başlayan mülklerin, tapudaki mevkilerini ve belediyedeki asgari arsa beyan değerlerini çıkarır mısın?",
+    "expected_targets": [
+      {
+        "table": "Garantiler",
+        "column": "BaslangicTarihi",
+        "operator": ">=",
+        "value": "2024-01-01T00:00:00Z"
+      },
+      {
+        "table": "Tapular",
+        "column": "Mevkii"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariArsaBedeli"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Önümüzdeki sene (2025) garantisi dolacak olanları bir çekelim sistemden.",
+    "expected_targets": [
+      {
+        "table": "Garantiler",
+        "column": "BitisTarihi",
+        "operator": ">=",
+        "value": "2025-01-01T00:00:00Z"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Garantisi 2026'da bitecek ekipmanlar için daha önce ne kadar dövizli (Euro) bakım tutarı ödemişiz, bir bakalım.",
+    "expected_targets": [
+      {
+        "table": "Garantiler",
+        "column": "BitisTarihi",
+        "operator": ">=",
+        "value": "2026-01-01T00:00:00Z"
+      },
+      {
+        "table": "Bakimlar",
+        "column": "TutarEUR"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Garantisi bu ay sonu biten yerlerin güncel sokak rayiçlerini ve varsa üzerlerinde devam eden hukuk davası varsa bizim tarafımızın (davacı/taraf1) adını listele.",
+    "expected_targets": [
+      {
+        "table": "Garantiler",
+        "column": "BitisTarihi",
+        "operator": "<=",
+        "value": "2024-05-31T23:59:59Z"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "SokakRayicBedeli"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "TarafAdi1"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Garanti firması Bosch olan kayıtları filtrelesene.",
+    "expected_targets": [
+      {
+        "table": "Garantiler",
+        "column": "GarantiFirmasi",
+        "operator": "=",
+        "value": "Bosch"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Samsung'un garanti verdiği ürünlerin bir sonraki bakım zamanlarını (tarih) görebilir miyim?",
+    "expected_targets": [
+      {
+        "table": "Garantiler",
+        "column": "GarantiFirmasi",
+        "operator": "=",
+        "value": "Samsung"
+      },
+      {
+        "table": "Bakimlar",
+        "column": "SonrakiBakimTarihi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Yetkili servisin garanti sağladığı araçların, ruhsattaki motor numaralarını ve bugüne kadar ki ödenmiş TL masraflarını (giderlerini) dök.",
+    "expected_targets": [
+      {
+        "table": "Garantiler",
+        "column": "GarantiFirmasi",
+        "operator": "=",
+        "value": "Yetkili servis"
+      },
+      {
+        "table": "Ruhsatlar",
+        "column": "MotorNo"
+      },
+      {
+        "table": "Giderler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Sadece güvenlik gideri yazılan fişleri bir listeleyelim.",
+    "expected_targets": [
+      {
+        "table": "Giderler",
+        "column": "GiderTipiAdi",
+        "operator": "=",
+        "value": "Güvenlik Gideri"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Gıda gideri çıkılan mülklerin güncel piyasa (ekspertiz) değerlerine (TL) bir bak.",
+    "expected_targets": [
+      {
+        "table": "Giderler",
+        "column": "GiderTipiAdi",
+        "operator": "=",
+        "value": "Gıda Gideri"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Araç gideri girilen binaların mevcut kat sayılarını ve onlara ait sigorta firmalarının isimlerini raporlar mısın?",
+    "expected_targets": [
+      {
+        "table": "Giderler",
+        "column": "GiderTipiAdi",
+        "operator": "=",
+        "value": "Araç Gideri"
+      },
+      {
+        "table": "Yapilar",
+        "column": "BinaToplamKatSayisi"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "SigortaFirmasi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "2024 başından beri yapılan ödemeleri görelim.",
+    "expected_targets": [
+      {
+        "table": "Giderler",
+        "column": "OdemeTarihi",
+        "operator": ">=",
+        "value": "2024-01-01T00:00:00Z"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Geçen ay (2023) ödemesi yapılan varlıkların garanti bitiş sürelerine bir bakalım, dolan var mı?",
+    "expected_targets": [
+      {
+        "table": "Giderler",
+        "column": "OdemeTarihi",
+        "operator": ">=",
+        "value": "2023-01-01T00:00:00Z"
+      },
+      {
+        "table": "Garantiler",
+        "column": "BitisTarihi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "2022'de masraf (ödeme) çıktığımız araçların, ruhsat tescil tarihlerini ve o dönemki Euro bazlı kasko prim tutarlarını listeler misin?",
+    "expected_targets": [
+      {
+        "table": "Giderler",
+        "column": "OdemeTarihi",
+        "operator": ">=",
+        "value": "2022-01-01T00:00:00Z"
+      },
+      {
+        "table": "Ruhsatlar",
+        "column": "TescilTarihi"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "TutarEUR"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Ödemesi 'Merkez Kasa'dan yapılan masrafları bul.",
+    "expected_targets": [
+      {
+        "table": "Giderler",
+        "column": "OdemeYeri",
+        "operator": "=",
+        "value": "Merkez Kasa"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Banka kanalıyla (Ziraat) ödenen giderlere ait mülklerin tapudaki ilçe bilgilerini çek.",
+    "expected_targets": [
+      {
+        "table": "Giderler",
+        "column": "OdemeYeri",
+        "operator": "=",
+        "value": "Ziraat"
+      },
+      {
+        "table": "Tapular",
+        "column": "IlceAd"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Şubeden ödemesi geçilen varlıkların, ekspertiz (rapor) tarihlerini ve aktif kullanıcılarının telefon numaralarını getir.",
+    "expected_targets": [
+      {
+        "table": "Giderler",
+        "column": "OdemeYeri",
+        "operator": "=",
+        "value": "Şube"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "RaporTarihi"
+      },
+      {
+        "table": "VarlikKullanicilar",
+        "column": "Telefon"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "100 bin liranın üstündeki devasa giderleri (masrafları) bir dök.",
+    "expected_targets": [
+      {
+        "table": "Giderler",
+        "column": "TutarTL",
+        "operator": ">",
+        "value": "100000"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "50 bin TL'yi geçen masrafların ait olduğu varlıkların servis (bakım) tiplerini kontrol edelim.",
+    "expected_targets": [
+      {
+        "table": "Giderler",
+        "column": "TutarTL",
+        "operator": ">",
+        "value": "50000"
+      },
+      {
+        "table": "Bakimlar",
+        "column": "BakimTipiAdi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Gideri 10 bin liranın altında kalan yerlerin, imar plan notlarını ve belediyedeki emlak beyan dönemlerini hızlıca çıkar.",
+    "expected_targets": [
+      {
+        "table": "Giderler",
+        "column": "TutarTL",
+        "operator": "<",
+        "value": "10000"
+      },
+      {
+        "table": "Imarlar",
+        "column": "PlanNotlari"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "BeyanDonemi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Dolar bazında 500 USD'yi aşan harcamalar hangileri?",
+    "expected_targets": [
+      {
+        "table": "Giderler",
+        "column": "TutarUSD",
+        "operator": ">",
+        "value": "500"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Bin dolar üstü gider yazılan cihazların garanti başlangıç tarihlerini bir görelim.",
+    "expected_targets": [
+      {
+        "table": "Giderler",
+        "column": "TutarUSD",
+        "operator": ">",
+        "value": "1000"
+      },
+      {
+        "table": "Garantiler",
+        "column": "BaslangicTarihi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "2000 Doların üstünde harcama yaptığımız yerlerin, dolar bazlı sözleşme tutarlarını ve piyasa satılabilirlik durumlarını raporla.",
+    "expected_targets": [
+      {
+        "table": "Giderler",
+        "column": "TutarUSD",
+        "operator": ">",
+        "value": "2000"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "TutarUSD"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "SatilabilirlikTuruAdi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Euro olarak girdiğimiz 1000 EUR üstü giderleri (masrafları) listeleyelim.",
+    "expected_targets": [
+      {
+        "table": "Giderler",
+        "column": "TutarEUR",
+        "operator": ">",
+        "value": "1000"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "3000 Euro üzeri masraf çıkaran araçların ruhsat şasi numaralarını kontrol et.",
+    "expected_targets": [
+      {
+        "table": "Giderler",
+        "column": "TutarEUR",
+        "operator": ">",
+        "value": "3000"
+      },
+      {
+        "table": "Ruhsatlar",
+        "column": "SasiNo"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Euro cinsinden 500 Euro'dan az gideri olan mülklerin, yurtdışı kaynaklı Euro vergi borçlarını ve tapudaki ada numaralarını dökelim.",
+    "expected_targets": [
+      {
+        "table": "Giderler",
+        "column": "TutarEUR",
+        "operator": "<",
+        "value": "500"
+      },
+      {
+        "table": "Vergiler",
+        "column": "TutarEUR"
+      },
+      {
+        "table": "Tapular",
+        "column": "Ada"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "1010-Ankara Asliye Hukuk Mahkemesi esas numaralı dava dosyasına bir baksana.",
+    "expected_targets": [
+      {
+        "table": "HukukDosyalari",
+        "column": "DosyaNo",
+        "operator": "=",
+        "value": "1010-Ankara Asliye Hukuk Mahkemesi"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "D001 nolu icra dosyasının bağlı olduğu varlığın güncel ekspertiz değerini (TL) getir.",
+    "expected_targets": [
+      {
+        "table": "HukukDosyalari",
+        "column": "DosyaNo",
+        "operator": "=",
+        "value": "D001"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Esas numarası A006 olan dosyadaki taşınmazın tapu mahalle bilgisini ve son ödenen vergi tutarını (TL) dökelim.",
+    "expected_targets": [
+      {
+        "table": "HukukDosyalari",
+        "column": "DosyaNo",
+        "operator": "=",
+        "value": "A006"
+      },
+      {
+        "table": "Tapular",
+        "column": "Mahalle"
+      },
+      {
+        "table": "Vergiler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Bizim 'davacı' sıfatıyla yer aldığımız hukuk dosyalarını listele.",
+    "expected_targets": [
+      {
+        "table": "HukukDosyalari",
+        "column": "TarafRol1",
+        "operator": "=",
+        "value": "davacı"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Birinci tarafın 'Davalı' olduğu davalardaki varlıkların garanti başlangıç tarihlerini bir kontrol edelim.",
+    "expected_targets": [
+      {
+        "table": "HukukDosyalari",
+        "column": "TarafRol1",
+        "operator": "=",
+        "value": "Davalı"
+      },
+      {
+        "table": "Garantiler",
+        "column": "BaslangicTarihi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Şirketin 'Davacı' rolünde olduğu icra takiplerindeki mülklerin imar emsal (KAKS) oranları ve güncel kira sözleşmesi bitiş tarihleri nedir?",
+    "expected_targets": [
+      {
+        "table": "HukukDosyalari",
+        "column": "TarafRol1",
+        "operator": "=",
+        "value": "Davacı"
+      },
+      {
+        "table": "Imarlar",
+        "column": "Kaks"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "BitisTarihi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Davacı tarafı 'Yağız' olan dosyaları bir görelim.",
+    "expected_targets": [
+      {
+        "table": "HukukDosyalari",
+        "column": "TarafAdi1",
+        "operator": "=",
+        "value": "Yağız"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Birinci tarafın 'feyza çetiner' olduğu davalarda, o varlıklara ait ödenmiş euro giderlerini çıkarır mısın?",
+    "expected_targets": [
+      {
+        "table": "HukukDosyalari",
+        "column": "TarafAdi1",
+        "operator": "=",
+        "value": "feyza çetiner"
+      },
+      {
+        "table": "Giderler",
+        "column": "TutarEUR"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Davacı adı 'emine kesici' olan hukuk süreçlerindeki taşınmazların toplam beyan değerlerini (matrah) ve tapudaki ada numaralarını acil getir.",
+    "expected_targets": [
+      {
+        "table": "HukukDosyalari",
+        "column": "TarafAdi1",
+        "operator": "=",
+        "value": "emine kesici"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariToplamEmlakBeyanDegeri"
+      },
+      {
+        "table": "Tapular",
+        "column": "Ada"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Karşı tarafın 'davalı' olduğu mahkeme kayıtlarını filtrele.",
+    "expected_targets": [
+      {
+        "table": "HukukDosyalari",
+        "column": "TarafRol2",
+        "operator": "=",
+        "value": "davalı"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "İkinci tarafın 'Davacı' rolünde olduğu dosyaların bağlı olduğu binaların kullanım türlerini dök.",
+    "expected_targets": [
+      {
+        "table": "HukukDosyalari",
+        "column": "TarafRol2",
+        "operator": "=",
+        "value": "Davacı"
+      },
+      {
+        "table": "Yapilar",
+        "column": "KullanimTuru"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Karşı tarafın 'davacı' sıfatıyla bulunduğu davalardaki mülklerin, dolar üzerinden ödenen vergi miktarları ve mülkiyeti edinim sebepleri neler?",
+    "expected_targets": [
+      {
+        "table": "HukukDosyalari",
+        "column": "TarafRol2",
+        "operator": "=",
+        "value": "davacı"
+      },
+      {
+        "table": "Vergiler",
+        "column": "TutarUSD"
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "EdinmeSebebi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Davalı tarafı 'Sigorta' olan mahkeme dosyalarını bul.",
+    "expected_targets": [
+      {
+        "table": "HukukDosyalari",
+        "column": "TarafAdi2",
+        "operator": "=",
+        "value": "Sigorta"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Karşı taraf adı 'Tolga' geçen dosyaların sigorta poliçe bitiş sürelerine bir bakalım.",
+    "expected_targets": [
+      {
+        "table": "HukukDosyalari",
+        "column": "TarafAdi2",
+        "operator": "=",
+        "value": "Tolga"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "BitisTarihi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Husumetli olduğumuz 'mehmet kesici' davasındaki arazilerin, asgari arsa rayiç değerlerini ve sözleşme tiplerini raporla.",
+    "expected_targets": [
+      {
+        "table": "HukukDosyalari",
+        "column": "TarafAdi2",
+        "operator": "=",
+        "value": "mehmet kesici"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariArsaBedeli"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "SozlesmeTipiAd"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Dava konusu 'işgal' olan tüm dosyaları bir çıkarır mısın?",
+    "expected_targets": [
+      {
+        "table": "HukukDosyalari",
+        "column": "Konu",
+        "operator": "=",
+        "value": "işgal"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Konusu 'Kaza Tespit Davası' olan davalardaki varlıkların tapu ilçe bilgilerini görmek istiyorum.",
+    "expected_targets": [
+      {
+        "table": "HukukDosyalari",
+        "column": "Konu",
+        "operator": "=",
+        "value": "Kaza Tespit Davası"
+      },
+      {
+        "table": "Tapular",
+        "column": "IlceAd"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Alım- Satım konulu hukuki süreçlerdeki mülklerin, mevcut ekspertiz TL tutarlarını ve yapıdaki oda sayılarını listeleyelim.",
+    "expected_targets": [
+      {
+        "table": "HukukDosyalari",
+        "column": "Konu",
+        "operator": "=",
+        "value": "Alım- Satım "
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "TutarTL"
+      },
+      {
+        "table": "Yapilar",
+        "column": "OdaSayisi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "İmar durumunda TAKS oranı 4.5 olan arsaları bir listele.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "Taks",
+        "operator": "=",
+        "value": "4.5"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Taks değeri 3.0'dan büyük olan yerlerin asgari arsa rayiçlerine bir bakalım.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "Taks",
+        "operator": ">",
+        "value": "3.0"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariArsaBedeli"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Taks sınırı 5.0'in altında kalan arazilerdeki devam eden dava konularını ve bu mülklerin mülkiyet hisse paydalarını çıkar.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "Taks",
+        "operator": "<",
+        "value": "5.0"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "Konu"
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "HissePayda"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Emsal (KAKS) değeri 7.2 olan parselleri görebilir miyiz?",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "Kaks",
+        "operator": "=",
+        "value": "7.2"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Kaks oranı 2.0'den yüksek yoğunluklu yerlerin piyasa ekspertiz değerleri (TL) ne alemde?",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "Kaks",
+        "operator": ">",
+        "value": "2.0"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "İmar emsali 44.0 olan konutların, ödenen aidat giderlerini ve tapudaki bağımsız bölüm niteliklerini (BBNiteligi) dökelim.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "Kaks",
+        "operator": "=",
+        "value": "44.0"
+      },
+      {
+        "table": "Giderler",
+        "column": "TutarTL"
+      },
+      {
+        "table": "Tapular",
+        "column": "BBNiteligi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "100 ölçekli uygulama imar planlarını sistemden çek.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "Olcek",
+        "operator": "=",
+        "value": "100"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "900 ölçekli nazım planlarındaki arsaların tapu ada numaralarını getir.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "Olcek",
+        "operator": "=",
+        "value": "900"
+      },
+      {
+        "table": "Tapular",
+        "column": "Ada"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Plan ölçeği 300 olan çevre düzeni sınırındaki mülklerin, kasko başlangıç tarihlerine ve güncel sözleşme bedellerine (TL) bakalım.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "Olcek",
+        "operator": "=",
+        "value": "300"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "BaslangicTarihi"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Hmax yüksekliği 66.0 metre olan imar durumlarını görelim.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "Hmax",
+        "operator": "=",
+        "value": "66.0"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Yükseklik sınırı (Hmax) 5.0 metreden fazla olan binaların mevcut kat sayıları (BinaToplamKatSayisi) kaç?",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "Hmax",
+        "operator": ">",
+        "value": "5.0"
+      },
+      {
+        "table": "Yapilar",
+        "column": "BinaToplamKatSayisi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Hmax değeri 178.0 metre olan bölgelerdeki yerlerin sokak rayiçlerini ve bu yerler için ödenen yıllık Konut Vergisi tutarlarını (TL) acil listeleyelim.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "Hmax",
+        "operator": "=",
+        "value": "178.0"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "SokakRayicBedeli"
+      },
+      {
+        "table": "Vergiler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Ön bahçe çekme mesafesi 3 metre olan arsaları bul.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "OnBahceCekmeMesafesi",
+        "operator": "=",
+        "value": "3.0"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Ön çekmesi 12 metreden az olan sıkışık nizam yerlerin cephe yönlerine bir göz atalım.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "OnBahceCekmeMesafesi",
+        "operator": "<",
+        "value": "12.0"
+      },
+      {
+        "table": "Yapilar",
+        "column": "CepheYonu"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Ön bahçe çekme mesafesi 200 metre olan ferah arazilerin piyasa satılabilirlik durumlarını ve mülkiyet edinme tarihlerini dök.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "OnBahceCekmeMesafesi",
+        "operator": "=",
+        "value": "200.0"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "SatilabilirlikTuruAdi"
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "EdinmeTarihi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Arka bahçe çekme mesafesi 2 metre olan kayıtları filtrele.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "ArkaBahceCekmeMesafe",
+        "operator": "=",
+        "value": "2.0"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Arka çekmesi 300 metreden büyük olan parsellerin tapudaki mevkii bilgilerini alabilir miyim?",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "ArkaBahceCekmeMesafe",
+        "operator": ">",
+        "value": "300.0"
+      },
+      {
+        "table": "Tapular",
+        "column": "Mevkii"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Arka bahçe mesafesi 150 olan bitişik nizam yerlerin, dolar cinsinden ekspertiz değerlerini ve kasko bitiş tarihlerini çıkar.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "ArkaBahceCekmeMesafe",
+        "operator": "=",
+        "value": "150.0"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "TutarUSD"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "BitisTarihi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Yan bahçe çekme mesafesi 4 metre belirlenen imar durumları neler?",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "YanBahceCekmeMesafesi",
+        "operator": "=",
+        "value": "4.0"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Yan çekmesi 77 metre olan arsalar için daha önce Euro olarak çıkılan bakım masraflarını görebilir miyiz?",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "YanBahceCekmeMesafesi",
+        "operator": "=",
+        "value": "77.0"
+      },
+      {
+        "table": "Bakimlar",
+        "column": "TutarEUR"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Yan bahçe mesafesi 100 metreden fazla olan alanların bina vergi değerlerini (EmlakBeyan) ve aktif kullanıcılarının türlerini (KullaniciTuruAd) listele.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "YanBahceCekmeMesafesi",
+        "operator": ">",
+        "value": "100.0"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariBinaBedeli"
+      },
+      {
+        "table": "VarlikKullanicilar",
+        "column": "KullaniciTuruAd"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Yapı nizamı 'ayrık' olan yerleri listeler misin?",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "YapiNizami",
+        "operator": "=",
+        "value": "ayrık"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "İmar durumunda 'bitişik' yazan gayrimenkullerin tapudaki ana taşınmaz niteliklerini çekelim.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "YapiNizami",
+        "operator": "=",
+        "value": "bitişik"
+      },
+      {
+        "table": "Tapular",
+        "column": "AnaTasinmazNiteligi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Yapı nizamı 'blok nizam' olan yerlerin sigorta poliçe numaralarını (Belge) ve güncel satış sözleşmesi tutarlarını (TL) raporlar mısın?",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "YapiNizami",
+        "operator": "=",
+        "value": "blok nizam"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "Belge"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "İmar lejantı 'T3' olan parselleri bul.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "Lejant",
+        "operator": "=",
+        "value": "T3"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Lejantında 'Konut Alanı (A-3)' geçen taşınmazların toplam emlak beyan matrahları ne kadar?",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "Lejant",
+        "operator": "=",
+        "value": "Konut Alanı (A-3)"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariToplamEmlakBeyanDegeri"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Lejantı 'AB' olan problemli yerlerdeki tarafı olduğumuz davaların karşı taraflarını (TarafAdi2) ve mülkiyet edinme yevmiye numaralarını acil dök.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "Lejant",
+        "operator": "=",
+        "value": "AB"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "TarafAdi2"
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "EdinmeYevmiyeNo"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "İmar durumundaki toplam alanı 45075 m2'den büyük olan arazileri görelim.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "ToplamAlan",
+        "operator": ">",
+        "value": "45075.0"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Toplam alanı 750 metrekareden küçük olan yerlerdeki yasal kullanım alanlarını (Yapilar) kontrol et.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "ToplamAlan",
+        "operator": "<",
+        "value": "750.0"
+      },
+      {
+        "table": "Yapilar",
+        "column": "YasalKullanimAlani"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "İmar toplam alanı 10000 metrekareyi aşan dev arsaların, ekspertiz euro tutarlarını ve belediyeye ödenen arsa asgari metrekare rayiç bedellerini listele.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "ToplamAlan",
+        "operator": ">",
+        "value": "10000.0"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "TutarEUR"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariArsaBedeli"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Plan adı 'ticaret' olan kayıtları filtrelesene.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "PlanAdi",
+        "operator": "=",
+        "value": "ticaret"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Plan adında 'bireysel' geçen bölgelerdeki ruhsat marka bilgilerine bir bakalım.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "PlanAdi",
+        "operator": "=",
+        "value": "bireysel"
+      },
+      {
+        "table": "Ruhsatlar",
+        "column": "Marka"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Adı 'Uygulama İmar Planı' olan lokasyonlardaki taşınmazların sonraki bakım tarihlerine ve güncel sözleşme bitiş sürelerine göz atalım.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "PlanAdi",
+        "operator": "=",
+        "value": "Uygulama İmar Planı"
+      },
+      {
+        "table": "Bakimlar",
+        "column": "SonrakiBakimTarihi"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "BitisTarihi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "İzin verilen bina derinliği 45 metreden fazla olan parseller hangileri?",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "BinaDerinligi",
+        "operator": ">",
+        "value": "45.0"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Bina derinliği 125 metre olan yapıların salona ait (SalonSayisi) sayıları kaç?",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "BinaDerinligi",
+        "operator": "=",
+        "value": "125.0"
+      },
+      {
+        "table": "Yapilar",
+        "column": "SalonSayisi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Derinliği 0 olan binalar için kesilen bakım fatura tutarlarını (TL) ve bu yerlerin kullanım şekillerini dök.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "BinaDerinligi",
+        "operator": "=",
+        "value": "0.0"
+      },
+      {
+        "table": "Bakimlar",
+        "column": "TutarTL"
+      },
+      {
+        "table": "Yapilar",
+        "column": "KullanimSekli"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Kot alınacak noktası 'doğal zemin kotu' olarak belirlenen imar durumlarını listele.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "KotAlinacakNokta",
+        "operator": "=",
+        "value": "doğal zemin kotu"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Kot noktası 'Yol' olan arazilerin tapudaki ada parsel numaralarını (Parsel) görebilir miyim?",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "KotAlinacakNokta",
+        "operator": "=",
+        "value": "Yol"
+      },
+      {
+        "table": "Tapular",
+        "column": "Parsel"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Kot alınacak yeri 'KIYI KOTU' olan alanların euro cinsinden ödenmiş vergi borçlarını ve piyasa değerleme tarihlerini (RaporTarihi) acil çıkar.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "KotAlinacakNokta",
+        "operator": "=",
+        "value": "KIYI KOTU"
+      },
+      {
+        "table": "Vergiler",
+        "column": "TutarEUR"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "RaporTarihi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "İmar plan notlarında 'Max çıkma 3.5 m' ifadesi geçenleri bir dök.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "PlanNotlari",
+        "operator": "=",
+        "value": "Max çıkma 3.5 m"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Plan notu 'Çatı eğimi %33’ü geçemez. Zemin kat ticaret olabilir.' olan binalardaki balkon sayılarını (BalkonSayisi) listeleyelim.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "PlanNotlari",
+        "operator": "=",
+        "value": "Çatı eğimi %33’ü geçemez. Zemin kat ticaret olabilir."
+      },
+      {
+        "table": "Yapilar",
+        "column": "BalkonSayisi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Plan notlarında 'Mimari Not' uyarısı olan taşınmazların, doğal afet sigortası başlangıç tarihlerini ve mülkiyet edinme yevmiye no'larını kontrol etmemiz lazım.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "PlanNotlari",
+        "operator": "=",
+        "value": "Mimari Not"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "BaslangicTarihi"
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "EdinmeYevmiyeNo"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Plan türü 'nazım' olan yerlerin dökümünü alalım.",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "PlanTuru",
+        "operator": "=",
+        "value": "nazım"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Türü '1/1000 Uygulama' olan bölgelerdeki güncel sokak rayiç bedelleri ne kadar?",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "PlanTuru",
+        "operator": "=",
+        "value": "1/1000 Uygulama"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "SokakRayicBedeli"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Plan türü 'mevzi imar planı' görünen alanlarda, şirketimize ait hisse paylarını ve davalı olduğumuz (TarafAdi2) hukuki süreçleri acilen raporlar mısın?",
+    "expected_targets": [
+      {
+        "table": "Imarlar",
+        "column": "PlanTuru",
+        "operator": "=",
+        "value": "mevzi imar planı"
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "HissePay"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "TarafAdi2"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Edinme sebebi 'miras' olan mülkiyetleri görebilir miyiz?",
+    "expected_targets": [
+      {
+        "table": "Mulkiyetler",
+        "column": "EdinmeSebebi",
+        "operator": "=",
+        "value": "miras"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Edinme şekli 'Trampa (Takas)' olan varlıkların güncel ekspertiz TL değerini çıkar.",
+    "expected_targets": [
+      {
+        "table": "Mulkiyetler",
+        "column": "EdinmeSebebi",
+        "operator": "=",
+        "value": "Trampa (Takas)"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Edinim sebebi 'Şirket Tasfiyesi / Pay Devri' olan taşınmazların, belediye emlak beyan bedellerini ve varsa mahkemedeki davalı adlarını (TarafAdi2) dök.",
+    "expected_targets": [
+      {
+        "table": "Mulkiyetler",
+        "column": "EdinmeSebebi",
+        "operator": "=",
+        "value": "Şirket Tasfiyesi / Pay Devri"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariBinaBedeli"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "TarafAdi2"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "2004 yılından sonra edinilmiş (EdinmeTarihi) mülkiyet kayıtlarını listele.",
+    "expected_targets": [
+      {
+        "table": "Mulkiyetler",
+        "column": "EdinmeTarihi",
+        "operator": ">=",
+        "value": "2004-01-01T00:00:00Z"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Mülkiyeti 2009'da edindiğimiz yerlerin tapudaki ada parsel bilgilerini kontrol et.",
+    "expected_targets": [
+      {
+        "table": "Mulkiyetler",
+        "column": "EdinmeTarihi",
+        "operator": ">=",
+        "value": "2009-01-01T00:00:00Z"
+      },
+      {
+        "table": "Tapular",
+        "column": "Ada"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Edinme tarihi 2000 yılı öncesi olan yerlerin, güncel kasko bitiş tarihlerine ve varsa hukuk dosyalarındaki konularına acil bakalım.",
+    "expected_targets": [
+      {
+        "table": "Mulkiyetler",
+        "column": "EdinmeTarihi",
+        "operator": "<",
+        "value": "2000-01-01T00:00:00Z"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "BitisTarihi"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "Konu"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Tapudaki edinme yevmiye no'su '634' olan mülkiyetleri bul.",
+    "expected_targets": [
+      {
+        "table": "Mulkiyetler",
+        "column": "EdinmeYevmiyeNo",
+        "operator": "=",
+        "value": "634"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Edinme yevmiyesi '432' olan yerin ruhsattaki marka model bilgilerini bir çıkarır mısın?",
+    "expected_targets": [
+      {
+        "table": "Mulkiyetler",
+        "column": "EdinmeYevmiyeNo",
+        "operator": "=",
+        "value": "432"
+      },
+      {
+        "table": "Ruhsatlar",
+        "column": "Marka"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Yevmiye no '1234' olan varlık için kesilen bakım fatura tutarlarını ve o binanın kullanım şeklini (KullanimSekli) raporla.",
+    "expected_targets": [
+      {
+        "table": "Mulkiyetler",
+        "column": "EdinmeYevmiyeNo",
+        "operator": "=",
+        "value": "1234"
+      },
+      {
+        "table": "Bakimlar",
+        "column": "TutarTL"
+      },
+      {
+        "table": "Yapilar",
+        "column": "KullanimSekli"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Hisse tipi 'Elbirliği Mülkiyeti' olan mülkiyet kayıtlarını bir dök.",
+    "expected_targets": [
+      {
+        "table": "Mulkiyetler",
+        "column": "HisseTipi",
+        "operator": "=",
+        "value": "Elbirliği Mülkiyeti"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Mülkiyet tipi 'paylı mülkiyet' olan taşınmazların imar durumundaki Hmax yüksekliklerini görebilir miyiz?",
+    "expected_targets": [
+      {
+        "table": "Mulkiyetler",
+        "column": "HisseTipi",
+        "operator": "=",
+        "value": "paylı mülkiyet"
+      },
+      {
+        "table": "Imarlar",
+        "column": "Hmax"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Hisse türü 'ortak hise' olan yerlerin, kira sözleşmesi bitiş sürelerini ve piyasadaki satılabilirlik durumlarını kontrol edelim.",
+    "expected_targets": [
+      {
+        "table": "Mulkiyetler",
+        "column": "HisseTipi",
+        "operator": "=",
+        "value": "ortak hise"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "BitisTarihi"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "SatilabilirlikTuruAdi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Terkin sebebi 'kamulaştırma' olan yerleri listele.",
+    "expected_targets": [
+      {
+        "table": "Mulkiyetler",
+        "column": "TerkinSebebi",
+        "operator": "=",
+        "value": "kamulaştırma"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Terkin işlem sebebi 'İpoteğin fekki' olan mülkiyetlerin euro bazlı değerlendirme (ekspertiz) rakamlarını çek.",
+    "expected_targets": [
+      {
+        "table": "Mulkiyetler",
+        "column": "TerkinSebebi",
+        "operator": "=",
+        "value": "İpoteğin fekki"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "TutarEUR"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Sebebi 'İrtifak hakkının sona ermesi' olan terkinli yerlerde, bizim husumetli olduğumuz davacı isimlerini (TarafAdi1) ve ödenmemiş vergilerini dök.",
+    "expected_targets": [
+      {
+        "table": "Mulkiyetler",
+        "column": "TerkinSebebi",
+        "operator": "=",
+        "value": "İrtifak hakkının sona ermesi"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "TarafAdi1"
+      },
+      {
+        "table": "Vergiler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Ruhsatta plaka numarası '06DB1907' olan aracı bul.",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "Plaka",
+        "operator": "=",
+        "value": "06DB1907"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Plakası '37 def 876' olan aracın bugüne kadarki bakım masraflarını (TutarTL) döksene.",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "Plaka",
+        "operator": "=",
+        "value": "37 def 876"
+      },
+      {
+        "table": "Bakimlar",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Plakası '06 abc 0606' olan aracın kasko (sigorta) bitiş tarihini ve eğer varsa üzerinde devam eden hukuk davası konularını kontrol et.",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "Plaka",
+        "operator": "=",
+        "value": "06 abc 0606"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "BitisTarihi"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "Konu"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Markası 'Ford' olan araçları bir listeleyelim.",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "Marka",
+        "operator": "=",
+        "value": "Ford"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Ruhsatta marka bilgisi 'Renault' olan arabaların garanti firmalarını görebilir miyiz?",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "Marka",
+        "operator": "=",
+        "value": "Renault"
+      },
+      {
+        "table": "Garantiler",
+        "column": "GarantiFirmasi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Markası 'mercedes' olan araçlar için ödenen vergi tutarlarını ve onlara ait satış sözleşmesi bedellerini (TutarTL) çıkarır mısın?",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "Marka",
+        "operator": "=",
+        "value": "mercedes"
+      },
+      {
+        "table": "Vergiler",
+        "column": "TutarTL"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Model yılı 2015'ten büyük olan ruhsat kayıtları hangileri?",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "ModelYili",
+        "operator": ">",
+        "value": "2015"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Model yılı 2011 olan araçların son bakım tarihleri (BakimTarihi) ne zamanmış?",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "ModelYili",
+        "operator": "=",
+        "value": "2011"
+      },
+      {
+        "table": "Bakimlar",
+        "column": "BakimTarihi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Modeli 2022 yılı olan yeni arabaların kasko primleri (TutarTL) ve o araçlara bağlı sözleşme taraf isimleri kimlerdir?",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "ModelYili",
+        "operator": "=",
+        "value": "2022"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "TutarTL"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "Taraf"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Araç tipi 'arazi' olarak geçen ruhsatları filtrele.",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "AracTipi",
+        "operator": "=",
+        "value": "arazi"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Tipi 'Binek' olan arabalara hangi bakım firmaları (servis) işlem yapmış, bir bakalım.",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "AracTipi",
+        "operator": "=",
+        "value": "Binek"
+      },
+      {
+        "table": "Bakimlar",
+        "column": "BakimFirmasi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Ruhsatta 'özel amaçlı araç' yazan vasıtaların, ödenmiş Taşıt Vergisi tutarları ve garanti bitiş süreleri ne durumda?",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "AracTipi",
+        "operator": "=",
+        "value": "özel amaçlı araç"
+      },
+      {
+        "table": "Vergiler",
+        "column": "TutarTL"
+      },
+      {
+        "table": "Garantiler",
+        "column": "BitisTarihi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Ruhsatındaki motor numarası '215642' olan aracı sistemde bul.",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "MotorNo",
+        "operator": "=",
+        "value": "215642"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Motor no'su 'B48A20M1-987654' olan aracın piyasa (ekspertiz) değerini bana getir.",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "MotorNo",
+        "operator": "=",
+        "value": "B48A20M1-987654"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Motor numarası 'H4B-456321' olan vasıta için çıkılan şirket giderleri (TutarTL) ve o aracın davalı olduğu hukuk dosya numarası nedir?",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "MotorNo",
+        "operator": "=",
+        "value": "H4B-456321"
+      },
+      {
+        "table": "Giderler",
+        "column": "TutarTL"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "DosyaNo"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Şasi numarası 'WBA8E9G50JNU12345' olan kayıt hangisi?",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "SasiNo",
+        "operator": "=",
+        "value": "WBA8E9G50JNU12345"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Şasi no 'VF15RBB0A67891234' olan araç için yaptığımız sözleşmelerin TL bedellerini görebilir miyim?",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "SasiNo",
+        "operator": "=",
+        "value": "VF15RBB0A67891234"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Ruhsatta şasi numarası '8468' yazan aracın, son bakıma girdiği tarih ve ondan tahsil edilen vergi tutarını (TL) acil dökelim.",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "SasiNo",
+        "operator": "=",
+        "value": "8468"
+      },
+      {
+        "table": "Bakimlar",
+        "column": "BakimTarihi"
+      },
+      {
+        "table": "Vergiler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Sözleşme tarafının adı 'Bekir Celal' olan kontratları bulalım.",
+    "expected_targets": [
+      {
+        "table": "Sozlesmeler",
+        "column": "Taraf",
+        "operator": "=",
+        "value": "Bekir Celal"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Tarafı 'Doğukan' olan sözleşmelere bağlı varlıkların tapu ada numaralarını kontrol et.",
+    "expected_targets": [
+      {
+        "table": "Sozlesmeler",
+        "column": "Taraf",
+        "operator": "=",
+        "value": "Doğukan"
+      },
+      {
+        "table": "Tapular",
+        "column": "Ada"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Sözleşmede karşı tarafın 'Alıcı' göründüğü gayrimenkullerin, imar taks oranlarını ve yapı kalitelerini (Yapilar) listeleyelim.",
+    "expected_targets": [
+      {
+        "table": "Sozlesmeler",
+        "column": "Taraf",
+        "operator": "=",
+        "value": "Alıcı"
+      },
+      {
+        "table": "Imarlar",
+        "column": "Taks"
+      },
+      {
+        "table": "Yapilar",
+        "column": "YapiKalitesi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "2026 yılından sonra başlayacak olan (BaslangicTarihi) sözleşmeleri dök.",
+    "expected_targets": [
+      {
+        "table": "Sozlesmeler",
+        "column": "BaslangicTarihi",
+        "operator": ">=",
+        "value": "2026-01-01T00:00:00Z"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "2023 yılında başlayan kontratlara konu olan yerlerin belediye sokak rayiçlerini çekebilir miyiz?",
+    "expected_targets": [
+      {
+        "table": "Sozlesmeler",
+        "column": "BaslangicTarihi",
+        "operator": ">=",
+        "value": "2023-01-01T00:00:00Z"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "SokakRayicBedeli"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Başlangıç tarihi 2020 yılı olan eski sözleşmelerdeki mülklerin, davalı olduğumuz icra dosyalarını (DosyaNo) ve garanti kapsam sürelerini (BitisTarihi) getir.",
+    "expected_targets": [
+      {
+        "table": "Sozlesmeler",
+        "column": "BaslangicTarihi",
+        "operator": ">=",
+        "value": "2020-01-01T00:00:00Z"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "DosyaNo"
+      },
+      {
+        "table": "Garantiler",
+        "column": "BitisTarihi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Sözleşme bitiş tarihi 2030 yılına kadar uzanan uzun vadeli kontratları görelim.",
+    "expected_targets": [
+      {
+        "table": "Sozlesmeler",
+        "column": "BitisTarihi",
+        "operator": ">=",
+        "value": "2030-01-01T00:00:00Z"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Bitişi 2028 olan sözleşmelere bağlı mülkiyetlerin hisse oranlarını (HissePay) bir kontrol edelim.",
+    "expected_targets": [
+      {
+        "table": "Sozlesmeler",
+        "column": "BitisTarihi",
+        "operator": ">=",
+        "value": "2028-01-01T00:00:00Z"
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "HissePay"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Sözleşmesi 2025'te sonlanacak yerler için ne kadarlık bir değerleme (ekspertiz TL) yapılmış ve bu yerlerin kullanım türleri ne olarak geçiyor?",
+    "expected_targets": [
+      {
+        "table": "Sozlesmeler",
+        "column": "BitisTarihi",
+        "operator": "<=",
+        "value": "2025-12-31T23:59:59Z"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "TutarTL"
+      },
+      {
+        "table": "Yapilar",
+        "column": "KullanimTuru"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Sözleşme tutarı 1 milyon TL'yi aşan büyük işlerin listesini alabilir miyim?",
+    "expected_targets": [
+      {
+        "table": "Sozlesmeler",
+        "column": "TutarTL",
+        "operator": ">",
+        "value": "1000000"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Bedeli 50 bin liranın altındaki kontratlar için ödediğimiz vergi tutarlarını bir dökelim.",
+    "expected_targets": [
+      {
+        "table": "Sozlesmeler",
+        "column": "TutarTL",
+        "operator": "<",
+        "value": "50000"
+      },
+      {
+        "table": "Vergiler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "TL tutarı 100 binin üzerinde olan kira sözleşmelerine konu varlıkların, imar durumu Hmax bilgileri ile tapudaki bağımsız bölüm no'larını (BBNO) acil çek.",
+    "expected_targets": [
+      {
+        "table": "Sozlesmeler",
+        "column": "TutarTL",
+        "operator": ">",
+        "value": "100000"
+      },
+      {
+        "table": "Imarlar",
+        "column": "Hmax"
+      },
+      {
+        "table": "Tapular",
+        "column": "BBNO"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Tapu türü 'Tapusuz' görünen taşınmazların listesini bir alabilir miyim?",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "TapuTuruAd",
+        "operator": "=",
+        "value": "Tapusuz"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Tapu türü 'Kat Mülkiyeti' olan yerlerdeki mülkiyet hisse paylarımız (HissePay) ne durumda?",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "TapuTuruAd",
+        "operator": "=",
+        "value": "Kat Mülkiyeti"
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "HissePay"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Tapu kaydında 'Ana Taşınmaz' olarak geçen yerlerin, imardaki TAKS oranlarını ve güncel piyasa ekspertiz değerlerini (TL) acil dökelim.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "TapuTuruAd",
+        "operator": "=",
+        "value": "Ana Taşınmaz"
+      },
+      {
+        "table": "Imarlar",
+        "column": "Taks"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Mahalle bilgisi 'Gaziosmanpaşa' olan tapu kayıtlarını getir.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "Mahalle",
+        "operator": "=",
+        "value": "Gaziosmanpaşa"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Tapuda 'Kavaklı' mahallesinde bulunan mülklerin belediyedeki sokak rayiç bedellerine bir göz atalım.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "Mahalle",
+        "operator": "=",
+        "value": "Kavaklı"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "SokakRayicBedeli"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Mahallesi 'dörtyol' olan binaların, aktif kira sözleşmelerindeki taraf bilgilerini ve hukuk departmanındaki dava dosya numaralarını çek.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "Mahalle",
+        "operator": "=",
+        "value": "dörtyol"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "Taraf"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "DosyaNo"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Mevkii 'Çukur Mevkii' geçen parselleri filtrelesene.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "Mevkii",
+        "operator": "=",
+        "value": "Çukur Mevkii"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Mevkii olarak 'Filistin Caddesi' yazan yerlerdeki yapıların toplam kat sayılarını (BinaToplamKatSayisi) görebilir miyiz?",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "Mevkii",
+        "operator": "=",
+        "value": "Filistin Caddesi"
+      },
+      {
+        "table": "Yapilar",
+        "column": "BinaToplamKatSayisi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Tapudaki mevkii 'kuzey batı' olan yerlerin, sigorta poliçelerini yapan firmaları ve oralara zimmetli araç plakalarını raporla.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "Mevkii",
+        "operator": "=",
+        "value": "kuzey batı"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "SigortaFirmasi"
+      },
+      {
+        "table": "Ruhsatlar",
+        "column": "Plaka"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Ada numarası '1234' olan tapu kayıtlarını bul.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "Ada",
+        "operator": "=",
+        "value": "1234"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Adası '3456' olan parsellerin mülkiyet edinim sebeplerine (miras, satın alma vb.) bir bakalım.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "Ada",
+        "operator": "=",
+        "value": "3456"
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "EdinmeSebebi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Ada no '5678' olan taşınmazların imar planlarındaki Hmax sınırlarını ve emlak beyanlarındaki asgari arsa bedellerini acil çıkar.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "Ada",
+        "operator": "=",
+        "value": "5678"
+      },
+      {
+        "table": "Imarlar",
+        "column": "Hmax"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariArsaBedeli"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Parsel numarası '99' olan arazileri listeleyelim.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "Parsel",
+        "operator": "=",
+        "value": "99"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Parsel no '233' olan mülkler için daha önce hangi bakım türlerinde (BakimTipiAdi) servis işlemi yapılmış?",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "Parsel",
+        "operator": "=",
+        "value": "233"
+      },
+      {
+        "table": "Bakimlar",
+        "column": "BakimTipiAdi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Tapu parseli '56' olan binaların devam eden dava konularını ve güncel piyasa satılabilirlik (Zor/Kolay) durumlarını kontrol et.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "Parsel",
+        "operator": "=",
+        "value": "56"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "Konu"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "SatilabilirlikTuruAdi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Bağımsız bölüm numarası (BBNO) '5743' olan daireyi bul.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "BBNO",
+        "operator": "=",
+        "value": "5743"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Bağımsız bölüm nosu 'Apartman' olarak girilmiş yerlerin ödenen yıllık gider tutarlarını (TL) görebilir miyiz?",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "BBNO",
+        "operator": "=",
+        "value": "Apartman"
+      },
+      {
+        "table": "Giderler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "BBNO bilgisi '765' olan yerlerin kira sözleşmesi bitiş tarihlerine ve varsa cihazlarının garanti bakım firmalarına bir göz atalım.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "BBNO",
+        "operator": "=",
+        "value": "765"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "BitisTarihi"
+      },
+      {
+        "table": "Garantiler",
+        "column": "GarantiFirmasi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Taşınmaz kimlik no (Tkgm) '987654321012345' olan kaydı sistemden çek.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "TasinmazKimlikNo",
+        "operator": "=",
+        "value": "987654321012345"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Kimlik numarası '123456789098765' olan gayrimenkuller için devlete ödediğimiz vergi tutarlarını (TL) bir dökelim.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "TasinmazKimlikNo",
+        "operator": "=",
+        "value": "123456789098765"
+      },
+      {
+        "table": "Vergiler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Taşınmaz kimlik nosu '213256' olan arsaların yapıdaki mevcut kullanım alanlarını ve imar plan lejantlarını raporla.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "TasinmazKimlikNo",
+        "operator": "=",
+        "value": "213256"
+      },
+      {
+        "table": "Yapilar",
+        "column": "MevcutKullanimAlani"
+      },
+      {
+        "table": "Imarlar",
+        "column": "Lejant"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Ana taşınmaz yüzölçümü 5000 metrekareden büyük olan arazileri filtrele.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "ATYuzOlcumu",
+        "operator": ">",
+        "value": "5000"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Tapu alanı 4000 m2'den küçük olan yerlerin belediyedeki toplam emlak beyan değerleri (matrah) ne kadar?",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "ATYuzOlcumu",
+        "operator": "<",
+        "value": "4000"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariToplamEmlakBeyanDegeri"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Yüzölçümü tam 62075.0 m2 olan o devasa mülklerin en son değerleme rapor tarihlerini ve mülkiyetteki malik ad soyad bilgilerini getir.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "ATYuzOlcumu",
+        "operator": "=",
+        "value": "62075.0"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "RaporTarihi"
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "MalikAdSoyad"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Bağımsız bölüm niteliği 'Garaj / Otopark' olan kayıtları listeleyelim.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "BBNiteligi",
+        "operator": "=",
+        "value": "Garaj / Otopark"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Bölüm niteliği 'mesken' olan evler için ödenen sigorta prim (TutarTL) masraflarını bir görelim.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "BBNiteligi",
+        "operator": "=",
+        "value": "mesken"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Bağımsız bölüm niteliği 'arazi' görünen tapuların, varsa davacı taraf bilgilerini (TarafAdi1) ve yabancı para cinsinden (USD) sözleşme tutarlarını dök.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "BBNiteligi",
+        "operator": "=",
+        "value": "arazi"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "TarafAdi1"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "TutarUSD"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Kurum adı 'Kadıköy Tapu Müdürlüğü' olan dosyaları bir bulsana.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "KurumAdi",
+        "operator": "=",
+        "value": "Kadıköy Tapu Müdürlüğü"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "İşlemleri 'Çankaya Tapu Müdürlüğü'nden yapılan yerlerdeki davalı olduğumuz hukuk dosya numaralarına bir bakalım.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "KurumAdi",
+        "operator": "=",
+        "value": "Çankaya Tapu Müdürlüğü"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "DosyaNo"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Kurum olarak 'erfelek ilçe tapu müdürlüğü' geçen mülklerin, Euro bazlı ekspertiz değerlerini ve emlak beyanındaki dönem (yıl) bilgilerini kontrol edelim.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "KurumAdi",
+        "operator": "=",
+        "value": "erfelek ilçe tapu müdürlüğü"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "TutarEUR"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "BeyanDonemi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Sadece 'Konut Vergisi' ödenen kayıtları görebilir miyiz?",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "VergiTipiAd",
+        "operator": "=",
+        "value": "Konut Vergisi"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Taşıt Vergisi yatırdığımız araçların ruhsattaki model yılları neymiş, bir bakalım.",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "VergiTipiAd",
+        "operator": "=",
+        "value": "Taşıt Vergisi"
+      },
+      {
+        "table": "Ruhsatlar",
+        "column": "ModelYili"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Kira Vergisi çıkan yerlerin güncel sözleşme bitiş tarihlerine ve tapudaki mahallelerine acil göz atmamız lazım.",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "VergiTipiAd",
+        "operator": "=",
+        "value": "Kira Vergisi"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "BitisTarihi"
+      },
+      {
+        "table": "Tapular",
+        "column": "Mahalle"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Vergi ödeme tarihi 2025 yılından sonra olan kayıtları bir listeleyelim.",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "VergiTarihi",
+        "operator": ">=",
+        "value": "2025-01-01T00:00:00Z"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Vergi tarihi 2026 yılı olan yerlerin belediyedeki asgari arsa bedelleri (EmlakBeyan) ne durumda?",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "VergiTarihi",
+        "operator": ">=",
+        "value": "2026-01-01T00:00:00Z"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariArsaBedeli"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "2023 yılında vergisi yatan taşınmazların imar TAKS değerlerini ve o yerlerdeki mülkiyet hisse paydalarımızı dök.",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "VergiTarihi",
+        "operator": ">=",
+        "value": "2023-01-01T00:00:00Z"
+      },
+      {
+        "table": "Imarlar",
+        "column": "Taks"
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "HissePayda"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Sonraki vergi tarihi 2027 yılına sarkan dosyaları çekebilir misin?",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "SonrakiVergiTarihi",
+        "operator": ">=",
+        "value": "2027-01-01T00:00:00Z"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Sonraki vergisi 2028'de dolacak yerlerin güncel piyasa ekspertiz değerlerine (TutarTL) bir bakalım.",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "SonrakiVergiTarihi",
+        "operator": ">=",
+        "value": "2028-01-01T00:00:00Z"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Bir sonraki vergi ödemesi 2030 ve sonrasında olan binaların kat sayılarını ve onlarla ilgili devam eden dava dosya numaralarını raporlar mısın?",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "SonrakiVergiTarihi",
+        "operator": ">=",
+        "value": "2030-01-01T00:00:00Z"
+      },
+      {
+        "table": "Yapilar",
+        "column": "BinaToplamKatSayisi"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "DosyaNo"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Kurum bilgisi 'Cumhuriyet VD' olan vergi ödemelerini bul.",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "Kurum",
+        "operator": "=",
+        "value": "Cumhuriyet VD"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Kurumu 'Kazan Holding' girilen taşınmazların tapu ada no'larını sistemden getir.",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "Kurum",
+        "operator": "=",
+        "value": "Kazan Holding"
+      },
+      {
+        "table": "Tapular",
+        "column": "Ada"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Kurum alanı 'kalem yazılım aş' girilen araçların şasi numaralarını ve onlar için ödenmiş bakım faturalarını (TutarTL) listeleyelim.",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "Kurum",
+        "operator": "=",
+        "value": "kalem yazılım aş"
+      },
+      {
+        "table": "Ruhsatlar",
+        "column": "SasiNo"
+      },
+      {
+        "table": "Bakimlar",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Vergi tutarı 500 bin TL'nin üstünde olan devasa ödemeleri dök.",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "TutarTL",
+        "operator": ">",
+        "value": "500000"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "TL vergi tutarı 1000 liradan az olan yerlerin belediyedeki sokak rayiç bedellerine bakalım.",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "TutarTL",
+        "operator": "<",
+        "value": "1000"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "SokakRayicBedeli"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "5 milyon liranın üstünde vergi yatan binaların yapı kalitelerini ve bizde kayıtlı sözleşme tiplerini acil çıkar.",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "TutarTL",
+        "operator": ">",
+        "value": "5000000"
+      },
+      {
+        "table": "Yapilar",
+        "column": "YapiKalitesi"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "SozlesmeTipiAd"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Dolar cinsinden vergi tutarı 10 bin USD'yi geçen yerleri listeleyelim.",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "TutarUSD",
+        "operator": ">",
+        "value": "10000"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Dolar bazında vergisi 50 bin USD üstü olan tesislerin Euro bazlı sigorta primleri ne kadarmış?",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "TutarUSD",
+        "operator": ">",
+        "value": "50000"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "TutarEUR"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Sıfır (0) Dolar vergi ödenen muaf arazilerin imar lejantlarını ve davacı olduğumuz hukuk davası konularını getir.",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "TutarUSD",
+        "operator": "=",
+        "value": "0"
+      },
+      {
+        "table": "Imarlar",
+        "column": "Lejant"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "Konu"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Euro olarak yatan vergisi 1000 EUR'dan az olan dosyalar hangileri?",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "TutarEUR",
+        "operator": "<",
+        "value": "1000"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "10 bin Euro üstü vergi ödediğimiz cihazların garanti başlangıç tarihlerini bir görelim.",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "TutarEUR",
+        "operator": ">",
+        "value": "10000"
+      },
+      {
+        "table": "Garantiler",
+        "column": "BaslangicTarihi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Euro cinsinden vergisi 100 bini aşan varlıkların, ekspertiz rapor tarihlerini (Degerlemeler) ve mevcut kullanım şekillerini (Yapilar) dök.",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "TutarEUR",
+        "operator": ">",
+        "value": "100000"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "RaporTarihi"
+      },
+      {
+        "table": "Yapilar",
+        "column": "KullanimSekli"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Sadece 'Yangın Sigortası' olan kayıtları listeleyelim.",
+    "expected_targets": [
+      {
+        "table": "Sigortalar",
+        "column": "SigortaTipiAd",
+        "operator": "=",
+        "value": "Yangın Sigortası"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "'Hırsızlık Sigortası' yaptırmadığımız (!=) yerlerin tapudaki ada numaralarını bir görebilir miyiz?",
+    "expected_targets": [
+      {
+        "table": "Sigortalar",
+        "column": "SigortaTipiAd",
+        "operator": "!=",
+        "value": "Hırsızlık Sigortası"
+      },
+      {
+        "table": "Tapular",
+        "column": "Ada"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Sigorta tipi 'Doğal Afet Sigortası' olan yerlerin, mevcut yasal kullanım alanlarını (m2) ve imar TAKS oranlarını acil çıkar.",
+    "expected_targets": [
+      {
+        "table": "Sigortalar",
+        "column": "SigortaTipiAd",
+        "operator": "=",
+        "value": "Doğal Afet Sigortası"
+      },
+      {
+        "table": "Yapilar",
+        "column": "YasalKullanimAlani"
+      },
+      {
+        "table": "Imarlar",
+        "column": "Taks"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "2025 yılından sonra (BaslangicTarihi) kaskosu yapılan varlıkları filtrele.",
+    "expected_targets": [
+      {
+        "table": "Sigortalar",
+        "column": "BaslangicTarihi",
+        "operator": ">=",
+        "value": "2025-01-01T00:00:00Z"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Başlangıç tarihi 2020 yılından büyük olan sigortaların, hangi bakım firmaları tarafından servis gördüğüne bir bakalım.",
+    "expected_targets": [
+      {
+        "table": "Sigortalar",
+        "column": "BaslangicTarihi",
+        "operator": ">",
+        "value": "2020-01-01T00:00:00Z"
+      },
+      {
+        "table": "Bakimlar",
+        "column": "BakimFirmasi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "2026 yılından önce başlayan sigorta poliçelerinin, bina ruhsat tarihlerini ve mülkiyet edinme sebeplerini (miras, satış vb.) dök.",
+    "expected_targets": [
+      {
+        "table": "Sigortalar",
+        "column": "BaslangicTarihi",
+        "operator": "<",
+        "value": "2026-01-01T00:00:00Z"
+      },
+      {
+        "table": "Yapilar",
+        "column": "BinaRuhsatTarihi"
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "EdinmeSebebi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Sigortasının bitmesine 2028 yılına kadar süre olan (BitisTarihi <= 2028) kayıtlar hangileri?",
+    "expected_targets": [
+      {
+        "table": "Sigortalar",
+        "column": "BitisTarihi",
+        "operator": "<=",
+        "value": "2028-12-31T23:59:59Z"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "2030 yılından sonra kaskosu bitecek olan mülklerin piyasa değerleme (ekspertiz TL) tutarları ne kadarmış?",
+    "expected_targets": [
+      {
+        "table": "Sigortalar",
+        "column": "BitisTarihi",
+        "operator": ">=",
+        "value": "2030-01-01T00:00:00Z"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Bitiş tarihi 2026 içinde olan poliçelere ait varlıkların, aktif kira sözleşme taraflarını ve belediyedeki bina vergi değerlerini listele.",
+    "expected_targets": [
+      {
+        "table": "Sigortalar",
+        "column": "BitisTarihi",
+        "operator": ">=",
+        "value": "2026-01-01T00:00:00Z"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "Taraf"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariBinaBedeli"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Sigorta firması alanında 'Sigorta' kelimesi geçen (LIKE) tüm poliçeleri bul.",
+    "expected_targets": [
+      {
+        "table": "Sigortalar",
+        "column": "SigortaFirmasi",
+        "operator": "LIKE",
+        "value": "%Sigorta%"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Firması 'Kale' olan sigorta kayıtlarının bağlı olduğu mülklerin kullanım türleri (KullanimTuru) nedir?",
+    "expected_targets": [
+      {
+        "table": "Sigortalar",
+        "column": "SigortaFirmasi",
+        "operator": "=",
+        "value": "Kale"
+      },
+      {
+        "table": "Yapilar",
+        "column": "KullanimTuru"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Sigorta şirketinin içinde 'Holding' geçen (LIKE) varlıkların, devam eden hukuk davası konularını ve tapudaki bağımsız bölüm no'larını (BBNO) çek.",
+    "expected_targets": [
+      {
+        "table": "Sigortalar",
+        "column": "SigortaFirmasi",
+        "operator": "LIKE",
+        "value": "%Holding%"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "Konu"
+      },
+      {
+        "table": "Tapular",
+        "column": "BBNO"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Dolar bazında 5 bin USD'den fazla ödediğimiz sigortaları listeler misin?",
+    "expected_targets": [
+      {
+        "table": "Sigortalar",
+        "column": "TutarUSD",
+        "operator": ">",
+        "value": "5000"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Euro olarak 1000 EUR üstü ödenen poliçelerdeki binaların kaç katlı (BinaToplamKatSayisi) olduklarına bir bakalım.",
+    "expected_targets": [
+      {
+        "table": "Sigortalar",
+        "column": "TutarEUR",
+        "operator": ">",
+        "value": "1000"
+      },
+      {
+        "table": "Yapilar",
+        "column": "BinaToplamKatSayisi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Sigorta primi 200 bin TL'nin üstünde olan lüks yerlerin, asgari arsa rayiç değerlerini ve garanti başlangıç tarihlerini döker misin?",
+    "expected_targets": [
+      {
+        "table": "Sigortalar",
+        "column": "TutarTL",
+        "operator": ">",
+        "value": "200000"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariArsaBedeli"
+      },
+      {
+        "table": "Garantiler",
+        "column": "BaslangicTarihi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Yapı kullanım şekli 'kiralık' olan (LIKE) binaları bir dök.",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "KullanimSekli",
+        "operator": "LIKE",
+        "value": "%kiralık%"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Kullanım türü 'İşyeri' olan yapıların piyasa değerleme tarihlerini (RaporTarihi) kontrol edelim.",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "KullanimTuru",
+        "operator": "=",
+        "value": "İşyeri"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "RaporTarihi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Kullanım türü boş (IS NULL) girilmemiş binaların, ödediğimiz aidat (gider) tutarlarını ve tapudaki mevkii bilgilerini listele.",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "KullanimTuru",
+        "operator": "IS NOT NULL",
+        "value": "NULL"
+      },
+      {
+        "table": "Giderler",
+        "column": "TutarTL"
+      },
+      {
+        "table": "Tapular",
+        "column": "Mevkii"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Mevcut kullanım alanı 2000 metrekareden büyük olan binaları filtrele.",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "MevcutKullanimAlani",
+        "operator": ">",
+        "value": "2000"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Yasal alanı 1000 m2'den küçük yapıların bağlı olduğu sözleşmelerdeki taraf isimleri kimlermiş?",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "YasalKullanimAlani",
+        "operator": "<",
+        "value": "1000"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "Taraf"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Mevcut kullanım alanı boş (IS NULL) olan eksik kayıtlı yerlerin, imardaki KAKS oranlarını ve hukuk departmanındaki dava konularını getir.",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "MevcutKullanimAlani",
+        "operator": "IS NULL",
+        "value": "NULL"
+      },
+      {
+        "table": "Imarlar",
+        "column": "Kaks"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "Konu"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Oda sayısı 5'ten fazla olan evleri bir görelim.",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "OdaSayisi",
+        "operator": ">",
+        "value": "5"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Salon sayısı girilmemiş (IS NULL) olan yapıların, belediyedeki sokak rayiç bedellerine bir göz at.",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "SalonSayisi",
+        "operator": "IS NULL",
+        "value": "NULL"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "SokakRayicBedeli"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Balkon sayısı 2 olan evlerin tapudaki bağımsız bölüm niteliklerini ve devlete ödenen konut vergisi tutarlarını (TL) listele.",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "BalkonSayisi",
+        "operator": "=",
+        "value": "2"
+      },
+      {
+        "table": "Tapular",
+        "column": "BBNiteligi"
+      },
+      {
+        "table": "Vergiler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Yapı kalitesi 'KÖTÜ' olarak işaretlenen binaları bul.",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "YapiKalitesi",
+        "operator": "=",
+        "value": "KÖTÜ"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Kalitesi 'çok iyi' (LIKE) olan binalar için son yapılan ekspertizlerin satış durumları (Satilabilirlik) nedir?",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "YapiKalitesi",
+        "operator": "LIKE",
+        "value": "%çok iyi%"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "SatilabilirlikTuruAdi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Yapı kalitesi 'Normal' olmayan (!=) yerlerin sigorta firması isimlerini ve ruhsat tescil tarihlerini acilen dök.",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "YapiKalitesi",
+        "operator": "!=",
+        "value": "Normal"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "SigortaFirmasi"
+      },
+      {
+        "table": "Ruhsatlar",
+        "column": "TescilTarihi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Bina ruhsat tarihi 2015 yılından eski olan yapıları görebilir miyiz?",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "BinaRuhsatTarihi",
+        "operator": "<",
+        "value": "2015-01-01T00:00:00Z"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Mimari proje tarihi 2025 olan binalardaki tapu ada numaralarına bir bakalım.",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "BinaMimariProjeTarihi",
+        "operator": ">=",
+        "value": "2025-01-01T00:00:00Z"
+      },
+      {
+        "table": "Tapular",
+        "column": "Ada"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "İskan belgesi tarihi boş olmayan (IS NOT NULL) güvenli binaların güncel emlak beyan bedellerini ve mülkiyet edinim tarihlerini listeler misin?",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "IskanBelgeTarihi",
+        "operator": "IS NOT NULL",
+        "value": "NULL"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariBinaBedeli"
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "EdinmeTarihi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Toplam kat sayısı 10'dan fazla olan yüksek binaları bir filtrele.",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "BinaToplamKatSayisi",
+        "operator": ">",
+        "value": "10"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Ticari bölüm adedi 0 olan (!=0) veya hiç girilmeyen yapıların sigorta bitiş tarihlerini kontrol edelim.",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "BinaTicariAdedi",
+        "operator": "=",
+        "value": "0"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "BitisTarihi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Konut adedi 50'den büyük sitelerdeki binaların, bakım firmalarını ve imar plan notlarını (Lejant) hemen dök.",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "BinaKonutAdedi",
+        "operator": ">",
+        "value": "50"
+      },
+      {
+        "table": "Bakimlar",
+        "column": "BakimFirmasi"
+      },
+      {
+        "table": "Imarlar",
+        "column": "Lejant"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "TC kimlik numarası '123' ile başlayan kullanıcıları bir döksene.",
+    "expected_targets": [
+      {
+        "table": "VarlikKullanicilar",
+        "column": "Tc",
+        "operator": "LIKE",
+        "value": "123%"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "TC'si boş olmayan (sisteme girilmiş) kullanıcıların mülkiyet hisse paydalarını kontrol edelim.",
+    "expected_targets": [
+      {
+        "table": "VarlikKullanicilar",
+        "column": "Tc",
+        "operator": "IS NOT NULL",
+        "value": "NULL"
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "HissePayda"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "TC numarası '999'dan küçük girilmiş hatalı kullanıcıların, aktif sözleşme taraflarını ve ödedikleri yıllık vergi tutarlarını acil çıkar.",
+    "expected_targets": [
+      {
+        "table": "VarlikKullanicilar",
+        "column": "Tc",
+        "operator": "<",
+        "value": "999"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "Taraf"
+      },
+      {
+        "table": "Vergiler",
+        "column": "TutarTL"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "İsminde 'Yılmaz' kelimesi geçen kişileri filtreler misin?",
+    "expected_targets": [
+      {
+        "table": "VarlikKullanicilar",
+        "column": "AdSoyad",
+        "operator": "LIKE",
+        "value": "%Yılmaz%"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Ad soyad bilgisi boş bırakılmış olan kullanıcıların davalı olduğu hukuk dosya numaralarına bir bakalım.",
+    "expected_targets": [
+      {
+        "table": "VarlikKullanicilar",
+        "column": "AdSoyad",
+        "operator": "IS NULL",
+        "value": "NULL"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "DosyaNo"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Adı 'Mehmet' haricindeki diğer tüm kullanıcıların doğum yerlerini ve sahip oldukları araçların garanti bitiş tarihlerini listele.",
+    "expected_targets": [
+      {
+        "table": "VarlikKullanicilar",
+        "column": "AdSoyad",
+        "operator": "!=",
+        "value": "Mehmet"
+      },
+      {
+        "table": "VarlikKullanicilar",
+        "column": "DogumYeri"
+      },
+      {
+        "table": "Garantiler",
+        "column": "BitisTarihi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Baba adı sisteme girilmemiş (eksik) olanları bana getir.",
+    "expected_targets": [
+      {
+        "table": "VarlikKullanicilar",
+        "column": "BabaAdi",
+        "operator": "IS NULL",
+        "value": "NULL"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Baba adı 'Ali' olmayan kişilerin binalarındaki kullanım şekillerini dök.",
+    "expected_targets": [
+      {
+        "table": "VarlikKullanicilar",
+        "column": "BabaAdi",
+        "operator": "!=",
+        "value": "Ali"
+      },
+      {
+        "table": "Yapilar",
+        "column": "KullanimSekli"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Baba isminin içinde 'Can' geçenlerin kasko sigorta firmalarını ve tapu mahalle bilgilerini hızlıca raporlar mısın?",
+    "expected_targets": [
+      {
+        "table": "VarlikKullanicilar",
+        "column": "BabaAdi",
+        "operator": "LIKE",
+        "value": "%Can%"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "SigortaFirmasi"
+      },
+      {
+        "table": "Tapular",
+        "column": "Mahalle"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Kullanıcı türü 'İşgalci' haricinde olan herkesi bir görelim.",
+    "expected_targets": [
+      {
+        "table": "VarlikKullanicilar",
+        "column": "KullaniciTuruAd",
+        "operator": "!=",
+        "value": "İşgalci"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Türünde 'Kiracı' kelimesi geçenlerin kontrat (sözleşme) bitiş tarihlerine bir bakalım, yaklaşan var mı?",
+    "expected_targets": [
+      {
+        "table": "VarlikKullanicilar",
+        "column": "KullaniciTuruAd",
+        "operator": "LIKE",
+        "value": "%Kiracı%"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "BitisTarihi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Kullanıcı türü dolu olan (boş olmayan) kişilerin, ödediği toplam Euro vergilerini ve ruhsattaki araç tiplerini çek.",
+    "expected_targets": [
+      {
+        "table": "VarlikKullanicilar",
+        "column": "KullaniciTuruAd",
+        "operator": "IS NOT NULL",
+        "value": "NULL"
+      },
+      {
+        "table": "Vergiler",
+        "column": "TutarEUR"
+      },
+      {
+        "table": "Ruhsatlar",
+        "column": "AracTipi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Telefon numarası '0532' ile başlayanları sistemden çıkar.",
+    "expected_targets": [
+      {
+        "table": "VarlikKullanicilar",
+        "column": "Telefon",
+        "operator": "LIKE",
+        "value": "0532%"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Telefonu girilmemiş (boş) kişilerin araç marka bilgilerini kontrol etmemiz lazım.",
+    "expected_targets": [
+      {
+        "table": "VarlikKullanicilar",
+        "column": "Telefon",
+        "operator": "IS NULL",
+        "value": "NULL"
+      },
+      {
+        "table": "Ruhsatlar",
+        "column": "Marka"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "İletişim numarası bulunan (dolu olan) şahısların piyasa ekspertiz değerlerini (TL) ve gider ödeme yerlerini dök.",
+    "expected_targets": [
+      {
+        "table": "VarlikKullanicilar",
+        "column": "Telefon",
+        "operator": "IS NOT NULL",
+        "value": "NULL"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "TutarTL"
+      },
+      {
+        "table": "Giderler",
+        "column": "OdemeYeri"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Doğum tarihi 1990 yılından önce olan eski kullanıcıları listele.",
+    "expected_targets": [
+      {
+        "table": "VarlikKullanicilar",
+        "column": "DogumTarihi",
+        "operator": "<",
+        "value": "1990-01-01T00:00:00Z"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "1980 sonrası doğanların gayrimenkul edinme sebepleri (miras, satın alma vb.) ağırlıklı olarak nedir?",
+    "expected_targets": [
+      {
+        "table": "VarlikKullanicilar",
+        "column": "DogumTarihi",
+        "operator": ">",
+        "value": "1980-01-01T00:00:00Z"
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "EdinmeSebebi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "2000 yılı ve sonrasında doğan genç neslin, tapudaki ada numaralarını ve davalı oldukları hukuk konularını acilen raporlar mısın?",
+    "expected_targets": [
+      {
+        "table": "VarlikKullanicilar",
+        "column": "DogumTarihi",
+        "operator": ">=",
+        "value": "2000-01-01T00:00:00Z"
+      },
+      {
+        "table": "Tapular",
+        "column": "Ada"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "Konu"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Varlık kodu 'V-' ile başlayan tüm taşınmazları ve araçları görelim.",
+    "expected_targets": [
+      {
+        "table": "Varliklar",
+        "column": "Kod",
+        "operator": "LIKE",
+        "value": "V-%"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Sistemde kodu boş olmayan varlıkların, yıllık ödenen USD bazlı sigorta primleri ne kadar?",
+    "expected_targets": [
+      {
+        "table": "Varliklar",
+        "column": "Kod",
+        "operator": "IS NOT NULL",
+        "value": "NULL"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "TutarUSD"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Kodu '100' değerinden farklı olan varlıkların bina yapı kalitelerini ve belediyedeki asgari beyan değerlerini dök.",
+    "expected_targets": [
+      {
+        "table": "Varliklar",
+        "column": "Kod",
+        "operator": "!=",
+        "value": "100"
+      },
+      {
+        "table": "Yapilar",
+        "column": "YapiKalitesi"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariBinaBedeli"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Varlık tipi 'Taşıt' haricindeki (!=) tüm genel kayıtları listeler misin?",
+    "expected_targets": [
+      {
+        "table": "Varliklar",
+        "column": "TipAdi",
+        "operator": "!=",
+        "value": "Taşıt"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Tipinde 'Yapı' kelimesi geçen binaların imardaki TAKS oranlarına bir bakalım.",
+    "expected_targets": [
+      {
+        "table": "Varliklar",
+        "column": "TipAdi",
+        "operator": "LIKE",
+        "value": "%Yapı%"
+      },
+      {
+        "table": "Imarlar",
+        "column": "Taks"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Tipi sisteme girilmemiş (eksik) olan varlıkların garanti bitiş tarihlerini ve bunlara ait Euro sözleşme tutarlarını çıkar.",
+    "expected_targets": [
+      {
+        "table": "Varliklar",
+        "column": "TipAdi",
+        "operator": "IS NULL",
+        "value": "NULL"
+      },
+      {
+        "table": "Garantiler",
+        "column": "BitisTarihi"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "TutarEUR"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "İl adı 'Ankara' olmayan diğer şehirlerdeki tapu kayıtlarını filtrele.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "IlAd",
+        "operator": "!=",
+        "value": "Ankara"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "İl isminde 'İzmir' geçen bölgelerdeki yapıların bina toplam kat sayıları genelde kaçmış?",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "IlAd",
+        "operator": "LIKE",
+        "value": "%İzmir%"
+      },
+      {
+        "table": "Yapilar",
+        "column": "BinaToplamKatSayisi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Tapuda ili dolu olan (boş olmayan) tüm mülklerin ruhsattaki motor numaralarını ve ödeme yaptığımız vergi kurumlarını listeleyelim.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "IlAd",
+        "operator": "IS NOT NULL",
+        "value": "NULL"
+      },
+      {
+        "table": "Ruhsatlar",
+        "column": "MotorNo"
+      },
+      {
+        "table": "Vergiler",
+        "column": "Kurum"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Bağımsız bölüm brüt yüzölçümü 150 metrekareden büyük olan geniş daireleri bul.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "BBBrutYuzOlcumu",
+        "operator": ">",
+        "value": "150"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Brüt alanı 100 m2'nin altında kalan küçük ofislerin, sözleşme başlangıç tarihlerini bir kontrol et.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "BBBrutYuzOlcumu",
+        "operator": "<",
+        "value": "100"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "BaslangicTarihi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Brüt m2'si 200 ve üzerinde (>=) olan devasa taşınmazların güncel değerleme tutarlarını (TL) ve poliçe kesen sigorta firmalarını acil raporla.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "BBBrutYuzOlcumu",
+        "operator": ">=",
+        "value": "200"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "TutarTL"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "SigortaFirmasi"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Tapudaki ilçe adında 'Çankaya' kelimesi geçen (LIKE) bölgeleri bir görelim.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "IlceAd",
+        "operator": "LIKE",
+        "value": "%Çankaya%"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "İlçe bilgisi boş bırakılmış tapu kayıtlarının, emlak beyanlarındaki sokak rayiç bedellerine bir göz atalım.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "IlceAd",
+        "operator": "IS NULL",
+        "value": "NULL"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "SokakRayicBedeli"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "İlçesi 'Kadıköy' haricindeki diğer lokasyonların, imar durumu arka bahçe mesafelerini ve mülkiyet edinme yevmiye numaralarını çek.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "IlceAd",
+        "operator": "!=",
+        "value": "Kadıköy"
+      },
+      {
+        "table": "Imarlar",
+        "column": "ArkaBahceCekmeMesafe"
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "EdinmeYevmiyeNo"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Tapu blok numarası dolu olan (girilmiş) kayıtları dök.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "Blok",
+        "operator": "IS NOT NULL",
+        "value": "NULL"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Blok numarası 'A' olmayan binaların, kasko bitiş tarihlerine (Sigortalar) bakalım.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "Blok",
+        "operator": "!=",
+        "value": "A"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "BitisTarihi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Blok ismi 'B' ile başlayan (LIKE) sitelerdeki varlıkların, çıkılan bakım masraflarını (TutarTL) ve davacı olduğumuz hukuk konularını listele.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "Blok",
+        "operator": "LIKE",
+        "value": "B%"
+      },
+      {
+        "table": "Bakimlar",
+        "column": "TutarTL"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "Konu"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Cilt numarası 50'den küçük olan eski tapuları görebilir miyiz?",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "CiltNo",
+        "operator": "<",
+        "value": "50"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Tapu cilt numarası 100 ve üzerinde olan (>=) kayıtların bağlı olduğu sözleşme tiplerini çıkar.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "CiltNo",
+        "operator": ">=",
+        "value": "100"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "SozlesmeTipiAd"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Cilt numarası boş bırakılmış olan taşınmazların, ödenen dolar bazlı vergilerini ve kullanım şekillerini acilen raporla.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "CiltNo",
+        "operator": "IS NULL",
+        "value": "NULL"
+      },
+      {
+        "table": "Vergiler",
+        "column": "TutarUSD"
+      },
+      {
+        "table": "Yapilar",
+        "column": "KullanimSekli"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Net yüzölçümü 80 m2'den küçük veya eşit (<=) olan kompakt alanları filtrele.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "BBNetYuzOlcumu",
+        "operator": "<=",
+        "value": "80"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Net alanı 120 metrekareden büyük (>) olan lüks yapıların ekspertiz satış zorluk durumlarına (Satilabilirlik) bir bakalım.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "BBNetYuzOlcumu",
+        "operator": ">",
+        "value": "120"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "SatilabilirlikTuruAdi"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Net yüzölçümü girilmiş olan (dolu olan) binaların, ruhsattaki model yıllarını ve ödenen euro gider faturalarını listele.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "BBNetYuzOlcumu",
+        "operator": "IS NOT NULL",
+        "value": "NULL"
+      },
+      {
+        "table": "Ruhsatlar",
+        "column": "ModelYili"
+      },
+      {
+        "table": "Giderler",
+        "column": "TutarEUR"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Tapudaki arsa payı 10'dan büyük olan yerleri görebilir miyiz?",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "ArsaPay",
+        "operator": ">",
+        "value": "10"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Arsa payı 10'dan büyük olan mülklerin, sigorta firması dolu olan (girilmiş olan) kayıtlarını dök.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "ArsaPay",
+        "operator": ">",
+        "value": "10"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "SigortaFirmasi",
+        "operator": "IS NOT NULL",
+        "value": "NULL"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Arsa payı 5'ten küçük olan yerlerde; bakım açıklamasında 'kaza' geçen araçları ve Ankara doğumlu olan kullanıcıları listele.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "ArsaPay",
+        "operator": "<",
+        "value": "5"
+      },
+      {
+        "table": "Bakimlar",
+        "column": "Aciklama",
+        "operator": "LIKE",
+        "value": "%kaza%"
+      },
+      {
+        "table": "VarlikKullanicilar",
+        "column": "DogumYeri",
+        "operator": "=",
+        "value": "Ankara"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Pafta numarası 'G22' ile başlayan tapu kayıtlarını getir.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "Pafta",
+        "operator": "LIKE",
+        "value": "G22%"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Paftası 'G22' ile başlayan yerlerin, ödeme yeri 'Şube' haricinde olan giderlerini kontrol et.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "Pafta",
+        "operator": "LIKE",
+        "value": "G22%"
+      },
+      {
+        "table": "Giderler",
+        "column": "OdemeYeri",
+        "operator": "!=",
+        "value": "Şube"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Tapuda paftası girilmiş (boş olmayan) yerlerde; karşı tarafın rolü 'Şüpheli' olan dosyaları ve kırmızı renkli ruhsatlı araçları acil çıkar.",
+    "expected_targets": [
+      {
+        "table": "Tapular",
+        "column": "Pafta",
+        "operator": "IS NOT NULL",
+        "value": "NULL"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "TarafRol2",
+        "operator": "=",
+        "value": "Şüpheli"
+      },
+      {
+        "table": "Ruhsatlar",
+        "column": "Renk",
+        "operator": "=",
+        "value": "Kırmızı"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Bina cephe sayısı 3 ve üzerinde olan ferah konutları filtrele.",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "CepheSayisi",
+        "operator": ">=",
+        "value": "3"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Cephe sayısı 3'ten büyük binaların, hisse tipi 'BİREYSEL' olmayan mülkiyet edinimlerini dök.",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "CepheSayisi",
+        "operator": ">",
+        "value": "3"
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "HisseTipi",
+        "operator": "!=",
+        "value": "BİREYSEL"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Tek cepheli (Cephe sayısı 1) yapılarda, piyasada 'Satılamaz' görünenleri ve imar planında 'Revizyon' kelimesi geçenleri raporlar mısın?",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "CepheSayisi",
+        "operator": "=",
+        "value": "1"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "SatilabilirlikTuruAdi",
+        "operator": "=",
+        "value": "Satılamaz"
+      },
+      {
+        "table": "Imarlar",
+        "column": "PlanAdi",
+        "operator": "LIKE",
+        "value": "%Revizyon%"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "UAVT numarası girilmemiş eksik bina kayıtlarını görelim.",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "UavtNo",
+        "operator": "IS NULL",
+        "value": "NULL"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "UAVT nosu olmayan yapıların bulunduğu sokaklarda, rayiç bedeli 50 binin üstündeki yerlere bir bakalım.",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "UavtNo",
+        "operator": "IS NULL",
+        "value": "NULL"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "SokakRayicBedeli",
+        "operator": ">",
+        "value": "50000"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Uavt numarası 'U-' harfiyle başlayan binaların, 'Genişletilmiş Garanti' paketlerini ve 'ÇTV' haricindeki vergi tiplerini çek.",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "UavtNo",
+        "operator": "LIKE",
+        "value": "U-%"
+      },
+      {
+        "table": "Garantiler",
+        "column": "GarantiTipiAdi",
+        "operator": "=",
+        "value": "Genişletilmiş Garanti"
+      },
+      {
+        "table": "Vergiler",
+        "column": "VergiTipiAd",
+        "operator": "!=",
+        "value": "ÇTV"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Eksik imalat oranı %10'un üzerinde olan sorunlu binalar hangileri?",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "EksikImalatOrani",
+        "operator": ">",
+        "value": "10"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Eksik imalatı 10'dan büyük olan binalar için 5000 TL altı kesilen sözleşme tutarları nelerdir?",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "EksikImalatOrani",
+        "operator": ">",
+        "value": "10"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "TutarTL",
+        "operator": "<",
+        "value": "5000"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "İmalat eksiği sıfır olan tam yapılarda; 2024 öncesi muayenesi dolacak olan araçları ve ana taşınmaz niteliği dolu olan tapuları listeleyelim.",
+    "expected_targets": [
+      {
+        "table": "Yapilar",
+        "column": "EksikImalatOrani",
+        "operator": "=",
+        "value": "0"
+      },
+      {
+        "table": "Ruhsatlar",
+        "column": "MuayeneGecerlilikTarihi",
+        "operator": "<",
+        "value": "2024-01-01T00:00:00Z"
+      },
+      {
+        "table": "Tapular",
+        "column": "AnaTasinmazNiteligi",
+        "operator": "IS NOT NULL",
+        "value": "NULL"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Araç rengi 'SİYAH' olarak kaydedilmiş ruhsatları bul.",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "Renk",
+        "operator": "=",
+        "value": "SİYAH"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Siyah renkli araçların zimmetli olduğu ve adında 'Plaza' geçen binaları dök.",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "Renk",
+        "operator": "=",
+        "value": "SİYAH"
+      },
+      {
+        "table": "Yapilar",
+        "column": "BinaAdi",
+        "operator": "LIKE",
+        "value": "%Plaza%"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Rengi 'Beyaz' olmayan araçlarda; sadece 'Arıza Bakım' görenleri ve mülkiyet edinim sebebi girilmemiş yerleri raporla.",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "Renk",
+        "operator": "!=",
+        "value": "Beyaz"
+      },
+      {
+        "table": "Bakimlar",
+        "column": "BakimTipiAdi",
+        "operator": "=",
+        "value": "Arıza Bakım"
+      },
+      {
+        "table": "Mulkiyetler",
+        "column": "EdinmeSebebi",
+        "operator": "IS NULL",
+        "value": "NULL"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Muayene geçerlilik süresi 2025 yılından önce dolan araçları listele.",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "MuayeneGecerlilikTarihi",
+        "operator": "<",
+        "value": "2025-01-01T00:00:00Z"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Muayenesi 2025'ten önce biten araçlar için, 1000 Doların üstünde kesilmiş sigorta primlerine bir bakalım.",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "MuayeneGecerlilikTarihi",
+        "operator": "<",
+        "value": "2025-01-01T00:00:00Z"
+      },
+      {
+        "table": "Sigortalar",
+        "column": "TutarUSD",
+        "operator": ">",
+        "value": "1000"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Muayenesi 2026 yılı sonrasına sarkan yeni araçlarda; konusu 'Trafik' içeren hukuk dosyalarını ve 'Araç Gideri' faturalarını acil çıkar.",
+    "expected_targets": [
+      {
+        "table": "Ruhsatlar",
+        "column": "MuayeneGecerlilikTarihi",
+        "operator": ">",
+        "value": "2026-01-01T00:00:00Z"
+      },
+      {
+        "table": "HukukDosyalari",
+        "column": "Konu",
+        "operator": "LIKE",
+        "value": "%Trafik%"
+      },
+      {
+        "table": "Giderler",
+        "column": "GiderTipiAdi",
+        "operator": "=",
+        "value": "Araç Gideri"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Terkin tarihi sisteme işlenmiş (boş olmayan) tüm mülkiyetleri görelim.",
+    "expected_targets": [
+      {
+        "table": "Mulkiyetler",
+        "column": "TerkinTarihi",
+        "operator": "IS NOT NULL",
+        "value": "NULL"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Terkin tarihi dolu olan varlıklarda, ad soyad içinde 'Kaya' geçen kullanıcıları bir kontrol et.",
+    "expected_targets": [
+      {
+        "table": "Mulkiyetler",
+        "column": "TerkinTarihi",
+        "operator": "IS NOT NULL",
+        "value": "NULL"
+      },
+      {
+        "table": "VarlikKullanicilar",
+        "column": "AdSoyad",
+        "operator": "LIKE",
+        "value": "%Kaya%"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "2010 öncesi terkin edilen eski kayıtlarda; yapı nizamı 'Ayrık' haricinde olanları ve kurum adında 'Müdürlüğü' geçen tapuları listele.",
+    "expected_targets": [
+      {
+        "table": "Mulkiyetler",
+        "column": "TerkinTarihi",
+        "operator": "<",
+        "value": "2010-01-01T00:00:00Z"
+      },
+      {
+        "table": "Imarlar",
+        "column": "YapiNizami",
+        "operator": "!=",
+        "value": "Ayrık"
+      },
+      {
+        "table": "Tapular",
+        "column": "KurumAdi",
+        "operator": "LIKE",
+        "value": "%Müdürlüğü%"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Sonraki vergi ödemesi 2027 yılı ve sonrasında (>) olan kayıtları bul.",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "SonrakiVergiTarihi",
+        "operator": ">",
+        "value": "2027-01-01T00:00:00Z"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "Vergisi 2027'ye sarkan araçlarda seri numarası girilmiş (dolu) olanları filtrele.",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "SonrakiVergiTarihi",
+        "operator": ">",
+        "value": "2027-01-01T00:00:00Z"
+      },
+      {
+        "table": "Ruhsatlar",
+        "column": "SeriNo",
+        "operator": "IS NOT NULL",
+        "value": "NULL"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Gelecek vergisi 2026'dan önce olanlarda; sözleşme tarafı 'Alıcı' olmayanları ve rapor tarihi 2025 sonrasına ait ekspertizleri dök.",
+    "expected_targets": [
+      {
+        "table": "Vergiler",
+        "column": "SonrakiVergiTarihi",
+        "operator": "<",
+        "value": "2026-01-01T00:00:00Z"
+      },
+      {
+        "table": "Sozlesmeler",
+        "column": "Taraf",
+        "operator": "!=",
+        "value": "Alıcı"
+      },
+      {
+        "table": "Degerlemeler",
+        "column": "RaporTarihi",
+        "operator": ">",
+        "value": "2025-01-01T00:00:00Z"
+      }
+    ]
+  },
+  {
+    "level": 1,
+    "question": "Sözleşme bedeli 5000 Euro'dan fazla olan işlemleri bir çıkarır mısın?",
+    "expected_targets": [
+      {
+        "table": "Sozlesmeler",
+        "column": "TutarEUR",
+        "operator": ">",
+        "value": "5000"
+      }
+    ]
+  },
+  {
+    "level": 2,
+    "question": "5000 Euro üstü sözleşme yapılan yerlerde Wc sayısı 2 ve daha fazla (>=) olan binaları görelim.",
+    "expected_targets": [
+      {
+        "table": "Sozlesmeler",
+        "column": "TutarEUR",
+        "operator": ">",
+        "value": "5000"
+      },
+      {
+        "table": "Yapilar",
+        "column": "WcSayisi",
+        "operator": ">=",
+        "value": "2"
+      }
+    ]
+  },
+  {
+    "level": 3,
+    "question": "Sözleşmesi 1000 Euro'nun altında kalan yerler için; arsa asgari değeri 1 milyonu aşanları ve adında 'Servis' geçen garanti firmalarını acil kontrol et.",
+    "expected_targets": [
+      {
+        "table": "Sozlesmeler",
+        "column": "TutarEUR",
+        "operator": "<",
+        "value": "1000"
+      },
+      {
+        "table": "EmlakBeyan",
+        "column": "AsgariArsaBedeli",
+        "operator": ">",
+        "value": "1000000"
+      },
+      {
+        "table": "Garantiler",
+        "column": "GarantiFirmasi",
+        "operator": "LIKE",
+        "value": "%Servis%"
+      }
+    ]
+  }
+]

@@ -1,0 +1,56 @@
+# Ortam degiskenleri (sır icerebilir)
+.env
+.env.local
+.env.*.local
+
+# Sanal ortam
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Paket/derleme
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Schema embedding cache (ilk calistirmada uretilir)
+app/cache/
+*.cache
+
+# Test / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Fine-tune cikti dosyalari (yeniden uretilebilir)
+data/nl2sql_finetune.jsonl
+
+# Raporlar (opsiyonel; commit edilmek istenirse bu satir kaldirilabilir)
+# data/eval_report.json
+
+# Log
+*.log
+logs/
