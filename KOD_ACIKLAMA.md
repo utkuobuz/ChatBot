@@ -89,6 +89,383 @@ Kullanicidan bir soru geldiginde sistem su 5 asamadan geciyor:
 
 ---
 
+## 2.A) Normalizasyon Alt-Akisi
+
+`normalize_query()` icinde ham sorgunun gectigi 7 adim:
+
+```
+┌──────────────────────────────────┐
+│ Ham soru                         │
+│ "Bakımı yapılan varliklarimi     │
+│  listel"                         │
+└─────────────┬────────────────────┘
+              │
+              ▼   1) _normalize_unicode_and_spaces
+┌──────────────────────────────────┐
+│ "Bakımı yapılan varliklarimi     │
+│  listel"  (tek bosluk, NFKC)     │
+└─────────────┬────────────────────┘
+              │
+              ▼   2) lower() + TR -> ASCII
+┌──────────────────────────────────┐
+│ "bakimi yapilan varliklarimi     │
+│  listel"                         │
+└─────────────┬────────────────────┘
+              │
+              ▼   3) Noktalama temizligi (regex)
+┌──────────────────────────────────┐
+│ ayni, sadece noktalama atildi    │
+└─────────────┬────────────────────┘
+              │
+              ▼   4) _split_compound_tokens
+┌──────────────────────────────────┐
+│ bitisik yazilmislar ayrilir      │
+│ orn. "odemetarihi" -> "odeme     │
+│       tarihi"                    │
+└─────────────┬────────────────────┘
+              │
+              ▼   5) TYPO_MAP (tam eslesme)
+┌──────────────────────────────────┐
+│ "bakumi"->"bakimi", "listel"     │
+│ ->"listele", "zman"->"zaman" ... │
+└─────────────┬────────────────────┘
+              │
+              ▼   6) DOMAIN_MAP (domain terimleri)
+┌──────────────────────────────────┐
+│ "ruhsat"->"ruhsatlar",           │
+│ "vergi"->"vergiler" ...          │
+└─────────────┬────────────────────┘
+              │
+              ▼   7) _fuzzy_fix_text (schema terimleri, cutoff=0.84)
+┌──────────────────────────────────┐
+│ "bakimi yapilan varliklarimi     │
+│  listele"                        │
+│ -> embedding/retrieval'a gider   │
+└──────────────────────────────────┘
+```
+
+---
+
+## 2.B) Schema Indexleme (baslangic/lazy)
+
+Bu akis **her sorgu icin degil**, schema degisince veya ilk calistirmada tek sefer calisir:
+
+```
+┌──────────────┐
+│ schema.json  │ (16 tablo, ~150 kolon)
+└──────┬───────┘
+       │
+       ▼
+┌──────────────────────┐
+│ _schema_cache_key()  │
+│  - mtime + model     │
+│    imzasi            │
+└──────┬───────────────┘
+       │
+       ▼
+┌────────────────────────────────┐        ┌───────────────┐
+│ _read_index_cache(cache_key)   ├─hit───>│ CACHE KULLAN  │
+│   app/cache/schema_index_      │        │ (hizli yol)   │
+│   cache.json                   │        └───────────────┘
+└──────┬─────────────────────────┘
+       │ miss
+       ▼
+┌────────────────────────────────┐
+│ Her tablo icin:                │
+│   table_text(ad, desc, kolon-  │
+│   listesi) -> embed_text_local │
+│ Her kolon icin:                │
+│   column_text(tblo, ad, tip,   │
+│   desc) -> embed_text_local    │
+└──────┬─────────────────────────┘
+       │
+       ▼
+┌────────────────────────────────┐
+│ _write_index_cache(...)        │
+│   -> app/cache/schema_index_   │
+│      cache.json                │
+└──────┬─────────────────────────┘
+       │
+       ▼
+┌────────────────────────────────┐
+│ load_schema_index() -> dict    │
+│   {"tables": [...],            │
+│    "columns":[...]}            │
+└────────────────────────────────┘
+```
+
+---
+
+## 2.C) Skor Hesabi Detayi
+
+Her tablo (ve her kolon) icin skor formulu:
+
+```
+TABLO SKORU
+┌─────────────────────────────────────────────────────────┐
+│ normalized_query                                        │
+└─────────────┬───────────────────────────────────────────┘
+              │
+         ┌────┴────┐
+         ▼         ▼
+  embed_text    tokenize
+  _local()      ()
+         │         │
+         ▼         ▼
+┌────────────────┐  ┌────────────────┐
+│ cosine         │  │ token overlap  │
+│ similarity     │  │ (query ∩ item) │
+│ = sem          │  │ = lex          │
+└───────┬────────┘  └───────┬────────┘
+        │                   │
+        └─────────┬─────────┘
+                  ▼
+     score = 0.7*lex + 0.2*sem
+           + rule_boost_table           (TABLE_HINTS, token-based)
+           + human_phrase_table_boost   (HUMAN_TABLE_KEYWORDS, substring)
+           + contextual_table_boost     (ozel durumlar)
+                  │
+                  ▼
+           (tablo skoru)
+
+
+KOLON SKORU
+     score = 0.65*lex + 0.25*sem
+           + 0.12 eger kolonun tablosu top_table_names icindeyse
+           + 0.22 eger kolonun tablosu == top_table_name (multi-table'da "" gonderilir)
+           + rule_boost_column
+           + human_phrase_column_boost
+           + contextual_column_boost
+```
+
+---
+
+## 2.D) Margin Gate Karari
+
+`decide_table_mode()` nasil karar verir:
+
+```
+top_tables = [
+  {"name": "Vergiler",  "score": 1.22},  <- top-1
+  {"name": "Giderler",  "score": 0.68},  <- top-2
+  {"name": "Bakimlar",  "score": 0.31},
+  ...
+]
+                │
+                ▼
+   margin = top-1.score - top-2.score = 0.54
+                │
+                ▼
+        ┌──────────────────┐
+        │ margin >= 0.30 ? │
+        └─────┬───────┬────┘
+              │       │
+         evet │       │ hayir
+              ▼       ▼
+    single-table   multi-table
+    selected=      selected=
+      [top1]         [top1, top2]
+
+
+Etkisi:
+  single-table  -> score_columns(..., top_table_name=top1)
+                   top1'in kolonlari +0.34 bonus alir (0.22+0.12)
+  multi-table   -> score_columns(..., top_table_name="")
+                   sadece selected tablolarin kolonlari +0.12 alir
+                   iki tablo esit sanslu yarisir
+```
+
+---
+
+## 2.E) SQL Pipeline (sql_pipeline.py)
+
+NL sorgudan uretilen SQL nasil dogrulaniyor:
+
+```
+┌─────────────────────────────┐
+│ Sorgu (NL)                  │
+│ "belediye vergilerini getir"│
+└──────────────┬──────────────┘
+               │
+               ▼
+┌─────────────────────────────┐
+│ llm_filter_generate()       │
+│  ├─ _candidate_schema_map   │  (prompt'u kismaltmak icin aday tablolar)
+│  ├─ Ollama HTTP POST        │
+│  │    model=qwen2.5:7b      │
+│  │    format=json           │
+│  ├─ _try_parse_json_object  │
+│  └─ _coerce_filter_to_schema│  (fuzzy: halusinasyonu schema'ya sabitler)
+└──────────────┬──────────────┘
+               │
+               ▼
+  {table, column, type, operator, value}
+               │
+               ▼
+┌─────────────────────────────┐
+│ generate_sql(filter_info)   │  (deterministik)
+│  LIKE   -> '%value%'        │
+│  BETWEEN-> a AND b          │
+│  digerleri -> {op} {value}  │
+└──────────────┬──────────────┘
+               │
+               ▼
+        "SELECT * FROM T
+         WHERE C op V;"
+               │
+               ▼
+┌─────────────────────────────┐
+│ validate_and_finalize_sql() │
+│  1) validate_sql   (token)  │
+│  2) _looks_reasonable       │
+│  3) _llm_self_check_stub    │
+│  4) (opsiyonel)             │
+│     _try_execute_sqlite     │
+└─────────┬───────────┬───────┘
+          │           │
+     valid│           │invalid
+          ▼           ▼
+    (ok, sql)   fallback_sql() -> "SELECT * FROM T WHERE 1=1 LIMIT 10;"
+```
+
+---
+
+## 2.F) Evaluate Akisi (scripts/evaluate.py)
+
+Gold set uzerinde retrieval degerlendirmesi:
+
+```
+┌──────────────────────────────────┐
+│ data/test_soruları.json          │
+│   [{level, question, targets}]   │
+└──────────────┬───────────────────┘
+               │ load_gold()
+               ▼
+┌──────────────────────────────────┐
+│ Her soru icin:                   │
+│   extract_expected               │
+│     -> exp_tables, exp_pairs     │
+│   normalize_and_embed(q)         │
+│     -> r.top_tables, r.top_col.  │
+│   hesapla:                       │
+│     Table@1, Table@K             │
+│     TblRecall, ColRecall         │
+│     ModeOK                       │
+│   varsa sweep thresholds:        │
+│     _gate_mode(r.top_tables, th) │
+└──────────────┬───────────────────┘
+               │
+               ▼
+┌──────────────────────────────────┐
+│ Level bazli biriktirilir (L1/2/3)│
+│   by_level[level]["*"] listeleri │
+└──────────────┬───────────────────┘
+               │
+               ▼
+┌──────────────────────────────────┐
+│ Ozet dict:                       │
+│   by_level -> her level metrik   │
+│   overall  -> tum setin metrigi  │
+│   sweep    -> her threshold icin │
+│              ModeOK %            │
+└──────────────┬───────────────────┘
+               │
+               ▼
+┌──────────────────────────────────┐
+│ print_report(summary)            │
+│   Tablo + Sweep tablosu          │
+│   + level basina kacis ornekleri │
+│                                  │
+│ --output-json => data/eval_*.json│
+└──────────────────────────────────┘
+```
+
+---
+
+## 2.G) Fine-tune Dataset Uretimi (build_finetune_dataset.py)
+
+NL -> SQL pair'lerinin JSONL'e yazilma akisi:
+
+```
+┌──────────────────────────────┐
+│ --input-set                  │
+│  basic / user_like /         │
+│  noisy_20 / holdout / all    │
+└──────────────┬───────────────┘
+               │
+               ▼
+┌──────────────────────────────┐
+│ Her base sorgu icin:         │
+│   generate_edgecase_variants │
+│   (typo + abbrev varyantlar) │
+└──────────────┬───────────────┘
+               │
+               ▼
+┌──────────────────────────────┐
+│ Her varyant icin:            │
+│   build_one_sql              │
+│    ├─ llm_filter_generate    │
+│    │    (ollama veya mock)   │
+│    ├─ basarisizsa retrieval  │
+│    │    top-1 ile basit      │
+│    │    WHERE uret           │
+│    ├─ generate_sql           │
+│    └─ validate_sql           │
+└──────────────┬───────────────┘
+               │
+               ▼
+┌──────────────────────────────┐
+│ Dedup (prompt, sql)          │
+│ rows listesine ekle          │
+│ limit -> erken cik           │
+└──────────────┬───────────────┘
+               │
+               ▼
+┌──────────────────────────────┐
+│ write_jsonl(--output)        │
+│   her satir:                 │
+│   {"prompt": nl, "completion"│
+│    : sql}                    │
+└──────────────────────────────┘
+```
+
+---
+
+## 2.H) run_tests.py Uc Modu
+
+Ayni giris noktasi, uc farkli davranis:
+
+```
+┌────────────────────────────────┐
+│ main() argparse                │
+└───────────┬────────────────────┘
+            │
+  ┌─────────┼─────────┐
+  │         │         │
+  ▼         ▼         ▼
+--set X  "arg soru"   (bos)
+  │         │         │
+  ▼         ▼         ▼
+run_set _print_  run_interactive
+(TEST_ result       while True:
+ SETS[X])             input()
+  │         │         │
+  └─────────┼─────────┘
+            ▼
+       _print_result(query)
+            │
+            ▼
+   normalize_and_embed
+            │
+            ▼
+   run_query_pipeline
+            │
+            ▼
+    terminal ciktisi
+```
+
+---
+
 ## 3) Dosya Dosya Aciklamasi
 
 ### 3.1 `app/main.py` — FastAPI uygulamasi
