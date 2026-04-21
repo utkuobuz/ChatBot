@@ -810,7 +810,7 @@ Ve `sql_pipeline.generate_sql` + `validate_and_finalize_sql` stringler uzerinde 
 
 ---
 
-## 6) Sik Sorulan Sorular
+## 6) Sık Sorulan Sorular
 
 **S: Neden `run_tests.py` icinde uvicorn/HTTP yok?**
 
