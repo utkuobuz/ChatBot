@@ -1,3 +1,28 @@
+"""
+Embedding uretimi.
+
+Iki mod destekler (.env ile secilir):
+
+1) Semantic (varsayilan, onerilen):
+     EMBEDDING_PROVIDER=local_model
+     LOCAL_EMBEDDING_MODE=semantic
+     LOCAL_EMBEDDING_MODEL=intfloat/multilingual-e5-small
+   sentence-transformers ile model yuklenir. E5 modeli bekledigi "query: ..."
+   prefix'ini otomatik ekleriz. Vektor normalize.
+
+2) Hash fallback (model indirmeden calisir ama kalite dusuk):
+     EMBEDDING_PROVIDER=local
+     LOCAL_EMBEDDING_MODE=hash
+   SHA256 tabanli projection.
+
+Dis api:
+    embed_text(text) -> (provider, model, vector)   # pipeline bunu cagirir
+    embed_text_local(text) -> vector                # retrieval.py bunu cagirir
+    get_local_embedding_signature() -> str          # cache key icin
+
+Not: Model @lru_cache ile tek sefer yuklenir, sonraki cagrilar ayni nesneyi kullanir.
+"""
+
 import hashlib
 import os
 from functools import lru_cache

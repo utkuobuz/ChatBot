@@ -1,11 +1,30 @@
 """
-Retrieval katmani:
-- Ortak metin yardimcilari (to_ascii_lower, split_identifier, load_schema_terms)
-- Schema indexi (tablo/kolon embedding'leri + cache)
-- Boost kurallari (hint, human phrase, contextual)
-- Tablo ve kolon skorlama (score_tables, score_columns)
+Retrieval katmani (ana beyin).
 
-Pipeline icinde tek giris noktasi: score_tables() + score_columns().
+Bu dosya uc sey yapar:
+
+1) Schema indexleme:
+   - schema.json -> her tablo + her kolon icin embedding uret
+   - Sonucu app/cache/schema_index_cache.json'a yaz
+   - Cache key: schema mtime + embedding model imzasi -> schema degisince
+     otomatik invalidate
+
+2) Boost sozlukleri (semantic + lexical'in yetmedigi yerde elle destek):
+   - TABLE_HINTS / HUMAN_TABLE_KEYWORDS   : tablo seviyesi
+   - COLUMN_HINTS / HUMAN_COLUMN_KEYWORDS : kolon seviyesi
+   - contextual_table_boost / contextual_column_boost : kurgulu ozel durumlar
+
+3) Skorlama:
+   - score_tables(normalized_query, top_k) -> siralanmis tablolar
+   - score_columns(normalized_query, top_k, top_table_names, top_table_name)
+     -> siralanmis kolonlar (secili tablolara prim veriliyor)
+
+Dis api (pipeline bunu kullaniyor):
+  - warm_schema_index()
+  - get_schema_item_counts()
+  - load_schema_terms()            (normalizasyon.py kullanir)
+  - score_tables()
+  - score_columns()
 """
 from __future__ import annotations
 
@@ -392,6 +411,25 @@ def _lexical_score(query_tokens: List[str], item_tokens: List[str]) -> float:
 
 
 def score_tables(normalized_query: str, top_k_tables: int) -> Tuple[List[dict], List[str], str]:
+    """
+    Normalize sorgu icin tablolari skorlayip siralar.
+
+    Skor formulu:
+        score = 0.7*lex + 0.2*sem
+              + rule_boost_table          (token overlap, TABLE_HINTS)
+              + human_phrase_table_boost  (substring, HUMAN_TABLE_KEYWORDS)
+              + contextual_table_boost    (ozel kombinasyonlar)
+
+    Args:
+        normalized_query: normalizasyondan gecmis sorgu metni.
+        top_k_tables:     kac tablonun donecegi (tipik olarak total_tables).
+
+    Returns:
+        (top_k_list, top_k_names, top_1_name)
+        - top_k_list  : [{"name": str, "score": float}, ...]
+        - top_k_names : sadece isimler (score_columns bunu kullanir)
+        - top_1_name  : en ustteki isim (gerekirse)
+    """
     idx = load_schema_index()
     q_emb = embed_text_local(normalized_query)
     q_tokens = tokenize(normalized_query)
@@ -421,6 +459,28 @@ def score_columns(
     top_table_names: List[str],
     top_table_name: str,
 ) -> List[dict]:
+    """
+    Normalize sorgu icin kolonlari skorlayip siralar.
+
+    Kolon skoru tablodan bagimsiz hesaplanir; sonra secili tablolara bonus verilir:
+        score = 0.65*lex + 0.25*sem
+              + 0.12 (eger kolonun tablosu top_table_names icinde)
+              + 0.22 (eger kolonun tablosu == top_table_name)
+              + rule_boost_column + human_phrase_column_boost + contextual_column_boost
+
+    Not: sorgu_hatti multi-table modda top_table_name=""  gonderir; boylece
+    iki secili tablonun kolonlari esit sanslu yarisir (sadece +0.12 bonusu
+    alirlar).
+
+    Args:
+        normalized_query: normalize edilmis sorgu.
+        top_k_columns:    kac kolonun donecegi (tipik: total_columns).
+        top_table_names:  kolon secimine giren tablolar (gate'in selected'i).
+        top_table_name:   top-1 tabloya ekstra +0.22 bonusu icin; multi-table'da "".
+
+    Returns:
+        [{"table": str, "column": str, "type": str, "score": float}, ...]
+    """
     idx = load_schema_index()
     q_emb = embed_text_local(normalized_query)
     q_tokens = tokenize(normalized_query)

@@ -1,3 +1,21 @@
+"""
+Yazim duzeltme / normalize katmani.
+
+Dis api:
+    normalize_query(text) -> str
+    load_schema_terms()   -> retrieval.py'den re-export (kendi icinde kullaniliyor)
+
+normalize_query akisi (sirayla):
+    1) Unicode normalize + whitespace toparla
+    2) Lowercase + Turkce karakterleri ASCII'ye cevir (ç->c, ğ->g, ı->i, ...)
+    3) Noktalama temizle
+    4) Bitisik kelimeleri ayir (ornegin "odemetarihi" -> "odeme tarihi")
+    5) TYPO_MAP ile bilinen yanlis yazimlari duzelt
+    6) DOMAIN_MAP ile domain terimlerini standartlastir
+    7) Fuzzy match: geriye kalan bilinmeyen token'lari schema terimlerinin
+       en yakinina cevir (cutoff=0.84)
+"""
+
 import re
 import unicodedata
 from difflib import get_close_matches
@@ -139,6 +157,15 @@ def _fuzzy_fix_text(text: str) -> str:
 
 
 def normalize_query(text: str) -> str:
+    """
+    Kullanici sorgusunu pipeline'in geri kalani icin standard hale getirir.
+
+    Ornek:
+        "Bakımı yapılan varliklarimi listel"
+        -> "bakimi yapilan varliklarimi listele"
+
+    Adimlar dosyanin ust docstring'inde.
+    """
     normalized = _normalize_unicode_and_spaces(text).lower().translate(TR_ASCII_MAP)
     normalized = re.sub(r"[^\w\s/]", " ", normalized)
     normalized = re.sub(r"\s+", " ", normalized).strip()

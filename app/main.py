@@ -1,3 +1,18 @@
+"""
+FastAPI uygulamasi.
+
+Uclar:
+  GET  /                       -> "API ayakta" mesaji
+  GET  /health                 -> health check
+  POST /normalize-and-embed    -> Asil endpoint. Sorguyu alir, normalize +
+                                  embed + retrieval + gate pipeline'indan
+                                  gecirir, NormalizeAndEmbedResponse doner.
+
+Not: normalize_and_embed() fonksiyonu hem HTTP endpoint'i hem de normal
+bir Python fonksiyonu. scripts/ icindeki CLI araclar bunu uvicorn'suz,
+dogrudan import edip cagiriyor (daha hizli ve daha az bagimlilik).
+"""
+
 from fastapi import Body, FastAPI
 from typing import Dict
 import os
@@ -24,7 +39,10 @@ app = FastAPI(
 
 @app.on_event("startup")
 def startup_warm_cache() -> None:
-    # Precompute and cache schema embeddings at service start.
+    """
+    Servis ayaga kalkarken schema embedding'lerini onceden hesapla/yukle.
+    Ilk gelen istegin gecikmesi (~30 sn) yerine sunucu acilirken olur.
+    """
     warm_schema_index(force_rebuild=False)
 
 
@@ -103,6 +121,10 @@ def normalize_and_embed(
         },
     )
 ) -> NormalizeAndEmbedResponse:
+    """
+    Tek satir: tum pipeline'a delege et.
+    Detay icin: app.services.sorgu_hatti.run_query_pipeline.
+    """
     return run_query_pipeline(payload.query)
 
 
