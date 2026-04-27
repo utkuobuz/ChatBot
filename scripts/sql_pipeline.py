@@ -685,10 +685,16 @@ def _generate_filter(
     return llm_filter_generate(query, use_mock=False, debug=debug)
 
 
-def run_demo(source: str, debug: bool, enable_execution_check: bool) -> None:
+def run_demo(
+    source: str,
+    debug: bool,
+    enable_execution_check: bool,
+    queries: Optional[List[str]] = None,
+) -> None:
+    run_queries = queries if queries else DEFAULT_DEMO_QUERIES
     print(f"\nSQL PIPELINE DEMO | source={_source_label(source)}")
     print("-" * 120)
-    for q in DEFAULT_DEMO_QUERIES:
+    for q in run_queries:
         fi = _generate_filter(q, source=source, debug=debug)
         sql = generate_sql(fi)
         ok, final_sql = validate_and_finalize_sql(
@@ -722,10 +728,19 @@ if __name__ == "__main__":
         action="store_true",
         help="SQLITE_DB_PATH uzerinde execution check calistir",
     )
+    parser.add_argument(
+        "-q",
+        "--query",
+        action="append",
+        dest="queries",
+        metavar="SORU",
+        help="Kendi sorunu (tekrarlayarak birden fazla). Verilmezse sabit demo sorgulari calisir.",
+    )
     args = parser.parse_args()
     chosen_source = "mock" if args.mock else args.source
     run_demo(
         source=chosen_source,
         debug=args.debug,
         enable_execution_check=args.execution,
+        queries=args.queries,
     )
