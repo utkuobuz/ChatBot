@@ -1,16 +1,22 @@
 #!/usr/bin/env bash
 # RunPod / Linux: venv + pip. Istege bagli: uzak repodan klon.
 #
-# 1) Once herkese acik repoyu klonla (sifre gerekmez):
+# 1) Public mirror (RunPod, sifre yok):
 #    git clone https://github.com/busraminal/sqlcoder.git
-#    cd sqlcoder
+#    cd /workspace/sqlcoder   # veya: cd sqlcoder
 #    bash scripts/runpod_setup.sh here
 #
-# 2) Veya tek satir (klasor adi DIR_NAME):
+# 2) Tek satirda klon + kurulum (klasor DIR_NAME):
 #    REPO_URL=https://github.com/busraminal/sqlcoder.git DIR_NAME=sqlcoder bash scripts/runpod_setup.sh
 #
-# 3) Mevcut dizin zaten repo koku ise:
+# 3) Zaten proje kokundesin:
 #    bash scripts/runpod_setup.sh here
+#
+# 4) LLM (Ollama) testi — ayri terminalde: ollama serve
+#    ollama pull qwen2.5:7b
+#    cd .../sqlcoder && source .venv/bin/activate
+#    bash scripts/runpod_llm.sh
+#    # veya: python scripts/sql_pipeline.py --source llm --debug
 #
 # Eski: Biriz/Chatbot icin: REPO_URL=... DIR_NAME=Chatbot bash scripts/runpod_setup.sh
 
@@ -60,4 +66,7 @@ echo "=== Tamam ==="
 echo " Her oturumda:  cd $(pwd) && source .venv/bin/activate"
 echo " Retrieval:     python scripts/prep_pre_llm.py all"
 echo " Hizli test:    python scripts/run_tests.py \"bakima giren araclari listele\""
+echo " LLM (Ollama):  ollama serve  # baska terminal"
+echo "                ollama pull qwen2.5:7b"
+echo "                bash scripts/runpod_llm.sh"
 echo ""

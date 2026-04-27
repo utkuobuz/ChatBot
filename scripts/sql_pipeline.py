@@ -51,16 +51,36 @@ TYPE_OPERATOR_MAP: Dict[str, List[str]] = {
 }
 
 
+def _operator_bucket_key(column_type: str) -> str:
+    """Postgres/tip adlarini TYPE_OPERATOR_MAP anahtarlarina indirger."""
+    tl = (column_type or "").lower()
+    if tl in ("int", "integer", "smallint", "bigint", "serial", "int4", "int8"):
+        return "int"
+    if tl in ("float", "double precision", "real", "numeric", "decimal", "money"):
+        return "float"
+    if tl in ("timestamptz", "timestamp with time zone", "timestamp"):
+        return "timestamptz"
+    if tl == "date":
+        return "date"
+    if tl in ("text", "varchar", "character varying", "char", "uuid"):
+        return "text"
+    return ""
+
+
 def uygun_operatorler(column_type: str) -> List[str]:
+    k = _operator_bucket_key(column_type)
+    if k:
+        return TYPE_OPERATOR_MAP[k]
     return TYPE_OPERATOR_MAP.get(column_type, ["="])
 
 
 def varsayilan_operator(column_type: str) -> str:
-    operators = uygun_operatorler(column_type)
-    if column_type == "text":
+    k = _operator_bucket_key(column_type)
+    if k == "text":
         return "LIKE"
-    if column_type in {"timestamptz", "date"}:
+    if k in ("timestamptz", "date"):
         return "BETWEEN"
+    operators = uygun_operatorler(column_type)
     return operators[0]
 
 
@@ -161,9 +181,15 @@ def _coerce_filter_to_schema(
         return {}
 
     true_type = columns[matched_col_name]
-    operator = result.get("operator", varsayilan_operator(true_type))
-    if operator not in uygun_operatorler(true_type):
-        operator = varsayilan_operator(true_type)
+    default_op = varsayilan_operator(true_type)
+    allowed = uygun_operatorler(true_type)
+    allowed_upper = {a.upper() for a in allowed}
+    op_raw = result.get("operator", "")
+    if isinstance(op_raw, str) and op_raw.strip():
+        op_try = op_raw.strip().upper()
+        operator = op_try if op_try in allowed_upper else default_op
+    else:
+        operator = default_op
 
     return {
         "table": matched_table_name,
@@ -205,6 +231,8 @@ Kurallar:
 - text icin tercihen LIKE kullan.
 - tarih icin tercihen BETWEEN kullan.
 - Tablo ve kolon secimini SADECE asagidaki schema listesinden yap.
+- value alanina SQL tirnak koyma: metin/pattern icin ham string, LIKE icin gerekiyorsa % kullan.
+- BETWEEN icin ornek: 2026-01-01 AND 2026-12-31 (tirnaksiz).
 
 Schema:
 {_schema_for_prompt(schema_map)}
@@ -325,12 +353,12 @@ def extract_value_and_operator(
 
     quoted = _extract_quoted(query)
     if quoted:
-        operator = "LIKE" if column_type == "text" else (
+        operator = "LIKE" if _operator_bucket_key(column_type) == "text" else (
             comparison_op or default_op
         )
         return quoted, operator
 
-    if column_type in {"timestamptz", "date"}:
+    if _operator_bucket_key(column_type) in ("timestamptz", "date"):
         year = _extract_year(query)
         if year is not None:
             if comparison_op in {">", ">="}:
@@ -340,7 +368,7 @@ def extract_value_and_operator(
             return f"{year}-01-01 AND {year}-12-31", "BETWEEN"
         return "", default_op
 
-    if column_type in {"int", "float"}:
+    if _operator_bucket_key(column_type) in ("int", "float"):
         number = _extract_number(query)
         if number is not None:
             return number, comparison_op or default_op
@@ -475,9 +503,32 @@ def _sql_quote_value(value: str, column_type: str) -> str:
     """Tip bazli SQL literal uretir. Basit SQL injection koruma icin tek
     tirnak escape eder."""
     escaped = value.replace("'", "''")
-    if column_type in {"int", "float"}:
+    if _operator_bucket_key(column_type) in ("int", "float"):
         return escaped
     return f"'{escaped}'"
+
+
+def _strip_redundant_quotes(s: str) -> str:
+    """LLM'in value'ya ekledigi dis SQL tirnaklarini soyar (cift kat tekrar quote onleme)."""
+    s = s.strip()
+    for _ in range(6):
+        if len(s) >= 2 and s[0] == s[-1] and s[0] in "'\"":
+            s = s[1:-1].strip()
+            continue
+        break
+    return s
+
+
+def _normalize_filter_value(value: str, operator: str) -> str:
+    op = (operator or "").strip().upper()
+    v = value.strip() if isinstance(value, str) else str(value).strip()
+    if op == "BETWEEN" and re.search(r"(?i)\s+and\s+", v):
+        parts = re.split(r"(?i)\s+and\s+", v, maxsplit=1)
+        if len(parts) == 2 and parts[0].strip() and parts[1].strip():
+            low = _strip_redundant_quotes(parts[0])
+            high = _strip_redundant_quotes(parts[1])
+            return f"{low} AND {high}"
+    return _strip_redundant_quotes(v)
 
 
 def generate_sql(filter_info: Dict[str, str]) -> str:
@@ -491,8 +542,9 @@ def generate_sql(filter_info: Dict[str, str]) -> str:
     table = filter_info["table"]
     column = filter_info["column"]
     column_type = filter_info.get("type", "text")
-    operator = filter_info["operator"]
+    operator = (filter_info.get("operator") or "").strip().upper()
     value = filter_info.get("value", "")
+    value = _normalize_filter_value(value, operator)
 
     if not value:
         return f"SELECT * FROM {table} WHERE 1=1 LIMIT 10;"
@@ -516,7 +568,7 @@ def generate_sql(filter_info: Dict[str, str]) -> str:
         return f"SELECT * FROM {table} WHERE {column} = {literal};"
 
     if operator == "IN":
-        items = [p.strip() for p in value.split(",") if p.strip()]
+        items = [_strip_redundant_quotes(p.strip()) for p in value.split(",") if p.strip()]
         literals = ", ".join(_sql_quote_value(i, column_type) for i in items)
         return f"SELECT * FROM {table} WHERE {column} IN ({literals});"
 
