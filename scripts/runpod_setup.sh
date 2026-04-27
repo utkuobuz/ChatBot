@@ -1,21 +1,39 @@
 #!/usr/bin/env bash
-# RunPod / Linux: repoyu klonla, venv kur, bagimliliklari yukle.
-# Kullanim (ana dizinde):
-#   curl -sSL https://raw.githubusercontent.com/Biriz-Yazilim/Chatbot/main/scripts/runpod_setup.sh | bash
-# veya repoyu zaten actiysaniz:
-#   bash scripts/runpod_setup.sh
+# RunPod / Linux: venv + pip. Istege bagli: uzak repodan klon.
+#
+# 1) Once herkese acik repoyu klonla (sifre gerekmez):
+#    git clone https://github.com/busraminal/sqlcoder.git
+#    cd sqlcoder
+#    bash scripts/runpod_setup.sh here
+#
+# 2) Veya tek satir (klasor adi DIR_NAME):
+#    REPO_URL=https://github.com/busraminal/sqlcoder.git DIR_NAME=sqlcoder bash scripts/runpod_setup.sh
+#
+# 3) Mevcut dizin zaten repo koku ise:
+#    bash scripts/runpod_setup.sh here
+#
+# Eski: Biriz/Chatbot icin: REPO_URL=... DIR_NAME=Chatbot bash scripts/runpod_setup.sh
 
 set -euo pipefail
 
 REPO_URL="${REPO_URL:-https://github.com/Biriz-Yazilim/Chatbot.git}"
 DIR_NAME="${DIR_NAME:-Chatbot}"
+HERE="${1:-}"
 
-if [ ! -d "$DIR_NAME/.git" ]; then
-  echo ">>> Klonlaniyor: $REPO_URL"
-  git clone "$REPO_URL" "$DIR_NAME"
+if [ "$HERE" = "here" ] || [ "${HERE}" = "." ] || [ "${SKIP_CLONE:-0}" = "1" ]; then
+  if [ ! -f requirements.txt ]; then
+    echo "HATA: requirements.txt yok. Komutu proje kokunde calistirin (ornek: cd sqlcoder && bash scripts/runpod_setup.sh here)" >&2
+    exit 1
+  fi
+  echo ">>> Mevcut repo (klon atlandi): $(pwd)"
+else
+  if [ ! -d "$DIR_NAME/.git" ]; then
+    echo ">>> Klonlaniyor: $REPO_URL -> $DIR_NAME"
+    git clone "$REPO_URL" "$DIR_NAME"
+  fi
+  cd "$DIR_NAME"
 fi
 
-cd "$DIR_NAME"
 echo ">>> Dizin: $(pwd)"
 
 if [ ! -d .venv ]; then
@@ -29,9 +47,7 @@ echo ">>> pip guncelleme + requirements"
 pip install -U pip wheel
 pip install -r requirements.txt
 
-# Fine-tune / GPU icin PyTorch+CUDA (RunPod imaji CUDA'li ise) — gerekiyorsa asagidaki
-# satirin basindaki # isaretini kaldirin; CUDA surumu imajinizla uyumlu olmali.
-# Ornek (CUDA 12.4 tekerlekleri):
+# Fine-tune / GPU: CUDA tekerlekleri — imajiniza gore # kaldirin
 # pip install --upgrade torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu124
 
 if [ ! -f .env ]; then
