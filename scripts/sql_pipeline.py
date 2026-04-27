@@ -685,6 +685,24 @@ def _generate_filter(
     return llm_filter_generate(query, use_mock=False, debug=debug)
 
 
+def run_single_query_demo(
+    q: str,
+    source: str,
+    debug: bool,
+    enable_execution_check: bool,
+) -> None:
+    fi = _generate_filter(q, source=source, debug=debug)
+    sql = generate_sql(fi)
+    ok, final_sql = validate_and_finalize_sql(
+        sql, filter_info=fi, enable_execution_check=enable_execution_check
+    )
+    print(f"- query      : {q}")
+    print(f"  filter     : {fi}")
+    print(f"  sql        : {sql}")
+    print(f"  valid      : {ok}")
+    print(f"  final_sql  : {final_sql}")
+
+
 def run_demo(
     source: str,
     debug: bool,
@@ -695,16 +713,33 @@ def run_demo(
     print(f"\nSQL PIPELINE DEMO | source={_source_label(source)}")
     print("-" * 120)
     for q in run_queries:
-        fi = _generate_filter(q, source=source, debug=debug)
-        sql = generate_sql(fi)
-        ok, final_sql = validate_and_finalize_sql(
-            sql, filter_info=fi, enable_execution_check=enable_execution_check
+        run_single_query_demo(
+            q, source, debug, enable_execution_check
         )
-        print(f"- query      : {q}")
-        print(f"  filter     : {fi}")
-        print(f"  sql        : {sql}")
-        print(f"  valid      : {ok}")
-        print(f"  final_sql  : {final_sql}")
+        print("-" * 120)
+
+
+def run_interactive(
+    source: str,
+    debug: bool,
+    enable_execution_check: bool,
+) -> None:
+    print(f"\nSQL PIPELINE (etkilesim) | source={_source_label(source)}")
+    print("Sorunuzu yazin, Enter ile gonderin. Cikis: exit / quit / q  (veya Ctrl+D)")
+    print("-" * 120)
+    while True:
+        try:
+            line = input("Soru> ")
+        except EOFError:
+            print("\nCikis.")
+            break
+        q = line.strip()
+        if not q:
+            continue
+        if q.lower() in ("exit", "quit", "q", ":q"):
+            print("Cikis.")
+            break
+        run_single_query_demo(q, source, debug, enable_execution_check)
         print("-" * 120)
 
 
@@ -736,11 +771,24 @@ if __name__ == "__main__":
         metavar="SORU",
         help="Kendi sorunu (tekrarlayarak birden fazla). Verilmezse sabit demo sorgulari calisir.",
     )
+    parser.add_argument(
+        "-i",
+        "--interactive",
+        action="store_true",
+        help="Terminalde soru sor-Enter-cevap dongusu (REPL).",
+    )
     args = parser.parse_args()
     chosen_source = "mock" if args.mock else args.source
-    run_demo(
-        source=chosen_source,
-        debug=args.debug,
-        enable_execution_check=args.execution,
-        queries=args.queries,
-    )
+    if args.interactive:
+        run_interactive(
+            source=chosen_source,
+            debug=args.debug,
+            enable_execution_check=args.execution,
+        )
+    else:
+        run_demo(
+            source=chosen_source,
+            debug=args.debug,
+            enable_execution_check=args.execution,
+            queries=args.queries,
+        )

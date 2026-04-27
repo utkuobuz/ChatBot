@@ -34,5 +34,6 @@ export OLLAMA_MODEL="${OLLAMA_MODEL:-qwen2.5:7b}"
 export OLLAMA_TIMEOUT_SEC="${OLLAMA_TIMEOUT_SEC:-120}"
 
 echo ">>> OLLAMA_URL=$OLLAMA_URL  OLLAMA_MODEL=$OLLAMA_MODEL"
-# Ozel soru:  bash scripts/runpod_llm.sh -q "Plakasi 34 olan arac"
+# Ozel soru:     bash scripts/runpod_llm.sh -q "Plakasi 34 olan arac"
+# Etkilesim REPL: bash scripts/runpod_llm.sh -i
 exec python scripts/sql_pipeline.py --source llm --debug "$@"
