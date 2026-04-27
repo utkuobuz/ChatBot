@@ -1,0 +1,147 @@
+{
+  "_readme": "Fiziksel tablo.kolon = SQL/API anahtari. `tables` ve `columns` ayni retrieval embedding hattinda (phrase + tip + schema description; hide_physical_id true ise kod adi vektore girmez). string: phrase ON eklenir.",
+  "tables": {
+    "Tasinmazlar": {
+      "phrase": "resmi tapu kadastro tkgm ada parsel cilt sayfa tapu senedi musvedde kuyu tasinmaz gayrimenkul arsa bina imar alani belediye mulk tescil",
+      "hide_physical_id": true
+    },
+    "Varliklar": {
+      "phrase": "varlik envanter kaydi arac cihaz demirbas makine demir bas bilgisayar ekipman sahiplik plaka sasi tip kodu envanter ana kayit",
+      "hide_physical_id": true
+    }
+  },
+  "columns": {
+    "Varliklar.TipAdi": {
+      "phrase": "ana varlik turu ust kategori gayrimenkul arac tasit cihaz makine envanter siniflandirma birincil tip",
+      "hide_physical_id": true
+    },
+    "Varliklar.Kod": {
+      "phrase": "varlik envanter stok kimlik numarasi benzersiz kod sku seri no plaka degil tasinmaz degil",
+      "hide_physical_id": true
+    },
+    "Varliklar.AlttipAdi": {
+      "phrase": "alt tip detay sinif konut otomobil kamyon bilgisayar alt kategori ikincil tur ototip model ailesi",
+      "hide_physical_id": true
+    },
+    "Tasinmazlar.TapuTuruAd": {
+      "phrase": "tapu turu kat irtifak mustakil musvedde resmi mulkiyet belgesi cinsi tapusuz tapulu",
+      "hide_physical_id": true
+    },
+    "VarlikKullanicilar.AdSoyad": {
+      "phrase": "kullanici kisi adi soyadi musteri personel malik kiraci isim arac sahibi degil mulk sahibi kisi",
+      "hide_physical_id": true
+    },
+    "VarlikKullanicilar.KullaniciTuruAd": {
+      "phrase": "kullanici turu kiraci malik isgalci site sakini paydas hisse sahibi rol unvan",
+      "hide_physical_id": true
+    },
+    "VarlikKullanicilar.DogumTarihi": {
+      "phrase": "dogum gunu yas dogdugu tarih dogum yili nufus genc yasli",
+      "hide_physical_id": true
+    },
+    "Vergiler.VergiTipiAd": {
+      "phrase": "vergi cinsi emlak mtv ctv gelir stopaj damga vergi adi odeme turu",
+      "hide_physical_id": true
+    },
+    "Vergiler.SonrakiVergiTarihi": {
+      "phrase": "gelecek vergi vadesi sonraki odeme tarihi yarin yakin vade hatirlatma",
+      "hide_physical_id": true
+    },
+    "Vergiler.TutarTL": {
+      "phrase": "vergi tutari lira odenen borc rakam tahsilat vergi bedeli tl",
+      "hide_physical_id": true
+    },
+    "Sozlesmeler.SozlesmeTipiAd": {
+      "phrase": "sozlesme turu kira satis hizmet danismanlik kontrat tipi anlasma konusu",
+      "hide_physical_id": true
+    },
+    "Sozlesmeler.BitisTarihi": {
+      "phrase": "sozlesme bitis sure sonu kontrat son tarih uzatma yenileme",
+      "hide_physical_id": true
+    },
+    "Sozlesmeler.TutarTL": {
+      "phrase": "sozlesme bedeli kira tutari kontrat tutari tl yukumluluk rakam",
+      "hide_physical_id": true
+    },
+    "Sozlesmeler.Belge": {
+      "phrase": "sozlesme ek belge imzali dosya pdf evrak yukleme ekli kontrat dosyasi bos dolu",
+      "hide_physical_id": true
+    },
+    "Vergiler.Belge": {
+      "phrase": "vergi makbuz numarasi tahsilat belgesi beyanname referans vergi evraki bos kayit",
+      "hide_physical_id": true
+    },
+    "Varliklar.Durum": {
+      "phrase": "varlik aktif pasif statu kayit durumu sistemde acik kapali 1 0",
+      "hide_physical_id": true
+    },
+    "Varliklar.DurumAciklama": {
+      "phrase": "durum aciklamasi iptal nedeni pasif sebebi not alani serbest metin",
+      "hide_physical_id": true
+    },
+    "Varliklar.EklemeTarihi": {
+      "phrase": "sisteme eklenme tarihi olusturulma yukleme zamani yeni kayit ne zaman eklendi",
+      "hide_physical_id": true
+    },
+    "Giderler.GiderTipiAdi": {
+      "phrase": "gider turu masraf kalemi fatura turu harcama sinifi muhasebe gider kodu",
+      "hide_physical_id": true
+    },
+    "Giderler.OdemeTarihi": {
+      "phrase": "odeme gunu harcama tarihi fatura tarihi para cikisi dekont zamani",
+      "hide_physical_id": true
+    },
+    "Giderler.OdemeYeri": {
+      "phrase": "banka subesi odeme kanali tedarikci kime odedi kasa pos havale eft",
+      "hide_physical_id": true
+    },
+    "Giderler.TutarTL": {
+      "phrase": "gider tutari masraf tutari tl fatura rakami harcama miktari",
+      "hide_physical_id": true
+    },
+    "Ruhsatlar.AracTipi": {
+      "phrase": "arac sinifi otomobil kamyonet motosiklet traktor cekici minibus trafik tescil tipi",
+      "hide_physical_id": true
+    },
+    "Ruhsatlar.ModelYili": {
+      "phrase": "model yili uretim yili arac yasi tescil yili kac model eski yeni",
+      "hide_physical_id": true
+    },
+    "Ruhsatlar.Renk": {
+      "phrase": "arac rengi beyaz siyah gri kirmizi mavi boya kaporta",
+      "hide_physical_id": true
+    },
+    "Ruhsatlar.Plaka": {
+      "phrase": "trafik plakasi il plaka numarasi 34 ankara 06 tescil plakasi",
+      "hide_physical_id": true
+    },
+    "Bakimlar.BakimTipiAdi": {
+      "phrase": "bakim turu islem adi servis turu yapilan is ne bakimi periyodik ariza",
+      "hide_physical_id": true
+    },
+    "Tasinmazlar.IlAd": {
+      "phrase": "turkiye ili plaka ili vilayet sehir ismi adres bolgesi hangi ilde",
+      "hide_physical_id": true
+    },
+    "Tasinmazlar.IlceAd": {
+      "phrase": "ilce merkezi bolge belediye semti idari ilce adi hangi ilcede",
+      "hide_physical_id": true
+    },
+    "Tasinmazlar.Mahalle": {
+      "phrase": "mahalle adi yerlesim birimi tapu mahallesi semt",
+      "hide_physical_id": true
+    },
+    "Tasinmazlar.Mevkii": {
+      "phrase": "tasinmaz mevkii konum tarifi parsel cevresi yerel bolge",
+      "hide_physical_id": true
+    },
+    "Yapilar.Mahalle": {
+      "phrase": "yapi mahallesi konut adres semti yerlesim",
+      "hide_physical_id": true
+    },
+    "Yapilar.Cadde": {
+      "phrase": "cadde sokak adres yol ismi numarataj ulasim",
+      "hide_physical_id": true
+    }
+  }
+}

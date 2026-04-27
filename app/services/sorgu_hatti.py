@@ -5,9 +5,11 @@ Akis:
     1. normalize_query      -> yazim duzelt
     2. embed_text           -> vektor uret
     3. score_tables         -> tablolari skorla
-    4. decide_table_mode    -> margin gate (single/multi)
+    4. decide_table_mode    -> margin gate (single/multi tablo)
     5. score_columns        -> secili tablolar icinde kolonlari skorla
-    6. NormalizeAndEmbedResponse -> hepsini paketle
+    6. decide_column_mode   -> kolon margin gate (ham skor, kota oncesi)
+    7. apply_per_table_quota -> top-k pencere kotasi
+    8. NormalizeAndEmbedResponse -> hepsini paketle
 
 Hem FastAPI endpoint'i (`app/main.py:normalize_and_embed`) hem de CLI
 scriptleri (`scripts/run_tests.py`, `scripts/evaluate.py`) bu tek giris
@@ -16,10 +18,11 @@ noktasindan gecer.
 
 from typing import List, Tuple
 
-from app.models import NormalizeAndEmbedResponse
+from app.models import NormalizeAndEmbedResponse, ScoredColumn
 from app.services.embedding import embed_text
 from app.services.normalizasyon import normalize_query
 from app.services.retrieval import (
+    apply_per_table_quota,
     get_schema_item_counts,
     score_columns,
     score_tables,
@@ -30,6 +33,18 @@ from app.services.retrieval import (
 # sorguyu "iki tabloyu da ilgilendiriyor" sayariz. 0.30 degeri 348 sorudaki
 # gold set uzerinde yapilan sweep sonucu secildi; detay data/EVAL_REPORT.md.
 MARGIN_GATE_THRESHOLD = 0.30
+
+# Kolon margin gate: top-1 ile top-2 kolon skorlari yakin ise sorgu birden fazla
+# kolon filtresi gerektiriyor olabilir. Baslangic olarak tablo gate ile ayni esik;
+# kalibrasyon icin data/column_questions_10k.json + scripts/evaluate.py.
+COLUMN_MARGIN_GATE_THRESHOLD = 0.30
+
+# Multi-table modda her secili tabloya top-N kolon penceresinde garanti
+# edilen minimum kolon sayisi. 0 yaparsan kota devre disi kalir.
+MIN_COLUMNS_PER_SELECTED_TABLE = 2
+
+# Kota penceresi. Evaluator'in top_k_columns degeriyle ayni olmali (10).
+COLUMN_QUOTA_WINDOW = 10
 
 
 def decide_table_mode(
@@ -63,6 +78,47 @@ def decide_table_mode(
     return "multi-table", margin, [top_tables[0]["name"], top_tables[1]["name"]]
 
 
+def decide_column_mode(
+    scored_columns: List[dict],
+    threshold: float = COLUMN_MARGIN_GATE_THRESHOLD,
+) -> Tuple[str, float, List[dict]]:
+    """
+    Margin gate (kolon): ham score_columns ciktisinda top-1 vs top-2 farki.
+
+    Kota (apply_per_table_quota) siralamayi bozabilecegi icin bu karar
+    kotadan *onceki* tam skor listesi uzerinde verilir.
+
+    Returns:
+        (mode, column_margin, selected_raw)
+        - mode: "single-column" -> yalnizca [top1]; "multi-column" -> [top1, top2]
+        - column_margin: top-1 skor - top-2 skor
+        - selected_raw: {"table","column","type","score"} listesi (1 veya 2 oge)
+    """
+    if not scored_columns:
+        return "single-column", 0.0, []
+    if len(scored_columns) == 1:
+        return "single-column", float(scored_columns[0]["score"]), [scored_columns[0]]
+
+    margin = float(scored_columns[0]["score"]) - float(scored_columns[1]["score"])
+    if margin >= threshold:
+        return "single-column", margin, [scored_columns[0]]
+    return "multi-column", margin, [scored_columns[0], scored_columns[1]]
+
+
+def _dicts_to_scored_columns(raw: List[dict]) -> List[ScoredColumn]:
+    out: List[ScoredColumn] = []
+    for d in raw:
+        out.append(
+            ScoredColumn(
+                table=str(d["table"]),
+                column=str(d["column"]),
+                type=str(d.get("type", "")),
+                score=float(d["score"]),
+            )
+        )
+    return out
+
+
 def run_query_pipeline(user_query: str) -> NormalizeAndEmbedResponse:
     """
     Kullanici sorgusunu alip tam pipeline'i calistirir ve yapilandirilmis
@@ -74,6 +130,7 @@ def run_query_pipeline(user_query: str) -> NormalizeAndEmbedResponse:
       3) tablo skorlama (sem + lex + boost'lar)
       4) margin gate (single vs multi-table karari)
       5) kolon skorlama (secili tablolara gore)
+      6) kolon margin gate (ham liste; kota uygulanmadan)
     """
     normalized = normalize_query(user_query)
     provider, model, embedding = embed_text(normalized)
@@ -92,12 +149,30 @@ def run_query_pipeline(user_query: str) -> NormalizeAndEmbedResponse:
     # sansli olsun diye effective_top_table_name'i bos birakiyoruz.
     effective_top_table_name = top_table_name if table_mode == "single-table" else ""
 
-    top_columns = score_columns(
+    scored_columns_raw = score_columns(
         normalized_query=normalized,
         top_k_columns=total_columns,
         top_table_names=selected_tables,
         top_table_name=effective_top_table_name,
     )
+
+    column_mode, column_margin, selected_raw = decide_column_mode(scored_columns_raw)
+    selected_columns_models = _dicts_to_scored_columns(selected_raw)
+
+    # Top-10 kolon penceresinde, top-3 tablonun her birine minimum kolon
+    # garantisi uygula. Bu hem margin gate'in kacirdigi multi-table
+    # durumlarini (mode=single ama gercek ikinci tablo top-3'te) hem de
+    # multi-table durumlarda gercek ikinci tablo top-3'te iken quota ile
+    # temsil edilmesini saglar.
+    top_columns = scored_columns_raw
+    if MIN_COLUMNS_PER_SELECTED_TABLE > 0 and top_tables:
+        quota_tables = [t["name"] for t in top_tables[:3]]
+        top_columns = apply_per_table_quota(
+            sorted_columns=scored_columns_raw,
+            selected_tables=quota_tables,
+            min_per_table=MIN_COLUMNS_PER_SELECTED_TABLE,
+            window=COLUMN_QUOTA_WINDOW,
+        )
 
     return NormalizeAndEmbedResponse(
         original_query=user_query,
@@ -110,4 +185,7 @@ def run_query_pipeline(user_query: str) -> NormalizeAndEmbedResponse:
         table_mode=table_mode,
         margin=round(margin, 6),
         selected_tables=selected_tables,
+        column_mode=column_mode,
+        column_margin=round(column_margin, 6),
+        selected_columns=selected_columns_models,
     )

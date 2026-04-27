@@ -68,6 +68,13 @@ def _gate_mode(top_tables: List, threshold: float) -> str:
     return "single-table" if margin >= threshold else "multi-table"
 
 
+def _column_gate_mode(column_margin: float, n_ranked_columns: int, threshold: float) -> str:
+    """Kolon margin gate: pipeline'daki decide_column_mode ile ayni post-hoc kural."""
+    if n_ranked_columns < 2:
+        return "single-column"
+    return "single-column" if column_margin >= threshold else "multi-column"
+
+
 def evaluate(
     gold: List[Dict],
     top_k_tables: int,
@@ -84,10 +91,12 @@ def evaluate(
             "table_recall_ratio": [],
             "column_recall_ratio": [],
             "mode_correct": [],
+            "column_mode_correct": [],
             "latency_ms": [],
             "misses": [],
             # threshold -> list[bool]
             "sweep_mode_correct": defaultdict(list),
+            "sweep_column_mode_correct": defaultdict(list),
         }
     )
 
@@ -116,29 +125,45 @@ def evaluate(
         expected_mode = "single-table" if len(exp_tables) <= 1 else "multi-table"
         mode_correct = r.table_mode == expected_mode
 
+        expected_column_mode = "single-column" if len(exp_pairs) <= 1 else "multi-column"
+        n_ranked = len(r.top_columns)
+        column_mode_correct = r.column_mode == expected_column_mode
+
         bucket = by_level[level]
         bucket["table_hit_topk"].append(table_hit_topk)
         bucket["table_hit_top1"].append(table_hit_top1)
         bucket["table_recall_ratio"].append(table_recall_ratio)
         bucket["column_recall_ratio"].append(column_recall_ratio)
         bucket["mode_correct"].append(mode_correct)
+        bucket["column_mode_correct"].append(column_mode_correct)
         bucket["latency_ms"].append(dt_ms)
 
         for th in sweep_thresholds:
             mode_at_th = _gate_mode(r.top_tables, th)
             bucket["sweep_mode_correct"][th].append(mode_at_th == expected_mode)
+            col_at_th = _column_gate_mode(r.column_margin, n_ranked, th)
+            bucket["sweep_column_mode_correct"][th].append(col_at_th == expected_column_mode)
 
         if table_recall_ratio < 1.0 or column_recall_ratio < 1.0:
+            miss_table = table_recall_ratio < 1.0
+            miss_col = column_recall_ratio < 1.0
             bucket["misses"].append(
                 {
+                    "level": level,
                     "question": question,
                     "expected_tables": sorted(exp_tables),
                     "got_tables_topk": sorted(got_tables_topk),
                     "got_top1": got_top1,
                     "expected_pairs": sorted([f"{t}.{c}" for t, c in exp_pairs]),
                     "got_pairs_topk": sorted([f"{t}.{c}" for t, c in got_pairs_topk]),
+                    "table_recall_ratio": table_recall_ratio,
+                    "column_recall_ratio": column_recall_ratio,
+                    "miss_table": miss_table,
+                    "miss_column": miss_col,
                     "table_mode": r.table_mode,
                     "margin": r.margin,
+                    "column_mode": r.column_mode,
+                    "column_margin": r.column_margin,
                 }
             )
 
@@ -155,14 +180,17 @@ def evaluate(
         "table_recall_ratio": [],
         "column_recall_ratio": [],
         "mode_correct": [],
+        "column_mode_correct": [],
         "latency_ms": [],
     }
     overall_sweep: Dict[float, List[bool]] = defaultdict(list)
+    overall_sweep_col: Dict[float, List[bool]] = defaultdict(list)
 
     for level in sorted(by_level.keys()):
         b = by_level[level]
         n = len(b["table_hit_topk"])
         sweep_level = {th: _pct(b["sweep_mode_correct"][th]) for th in sweep_thresholds}
+        sweep_col_level = {th: _pct(b["sweep_column_mode_correct"][th]) for th in sweep_thresholds}
         summary["by_level"][level] = {
             "n": n,
             "table_hit@topk": _pct(b["table_hit_topk"]),
@@ -170,15 +198,18 @@ def evaluate(
             "table_recall_ratio": _mean(b["table_recall_ratio"]),
             "column_recall_ratio": _mean(b["column_recall_ratio"]),
             "mode_correct": _pct(b["mode_correct"]),
+            "column_mode_correct": _pct(b["column_mode_correct"]),
             "avg_latency_ms": _mean(b["latency_ms"]),
             "misses": b["misses"][:show_misses],
             "misses_total": len(b["misses"]),
             "sweep_mode_correct": sweep_level,
+            "sweep_column_mode_correct": sweep_col_level,
         }
         for k in overall_buckets:
             overall_buckets[k].extend(b[k])
         for th in sweep_thresholds:
             overall_sweep[th].extend(b["sweep_mode_correct"][th])
+            overall_sweep_col[th].extend(b["sweep_column_mode_correct"][th])
 
     summary["overall"] = {
         "n": len(overall_buckets["table_hit_topk"]),
@@ -187,9 +218,36 @@ def evaluate(
         "table_recall_ratio": _mean(overall_buckets["table_recall_ratio"]),
         "column_recall_ratio": _mean(overall_buckets["column_recall_ratio"]),
         "mode_correct": _pct(overall_buckets["mode_correct"]),
+        "column_mode_correct": _pct(overall_buckets["column_mode_correct"]),
         "avg_latency_ms": _mean(overall_buckets["latency_ms"]),
     }
     summary["sweep"] = {th: _pct(overall_sweep[th]) for th in sweep_thresholds}
+    summary["sweep_column"] = {th: _pct(overall_sweep_col[th]) for th in sweep_thresholds}
+
+    misses_all: List[Dict] = []
+    for level in sorted(by_level.keys()):
+        misses_all.extend(by_level[level]["misses"])
+    summary["misses_full_by_level"] = {
+        str(level): list(by_level[level]["misses"]) for level in sorted(by_level.keys())
+    }
+    summary["misses_total"] = len(misses_all)
+    n_tbl = sum(1 for m in misses_all if m.get("miss_table"))
+    n_col = sum(1 for m in misses_all if m.get("miss_column"))
+    n_both = sum(1 for m in misses_all if m.get("miss_table") and m.get("miss_column"))
+    n_tbl_only = sum(
+        1 for m in misses_all if m.get("miss_table") and not m.get("miss_column")
+    )
+    n_col_only = sum(
+        1 for m in misses_all if not m.get("miss_table") and m.get("miss_column")
+    )
+    summary["miss_breakdown"] = {
+        "total_recorded": len(misses_all),
+        "miss_table_at_least": n_tbl,
+        "miss_column_at_least": n_col,
+        "miss_both": n_both,
+        "table_only_topk": n_tbl_only,
+        "column_only_topk": n_col_only,
+    }
     return summary
 
 
@@ -214,7 +272,7 @@ def print_report(summary: Dict, show_misses: int) -> None:
         f"{'Level':<8}{'N':>5}  "
         f"{'Table@1':>9}  {'Table@K':>9}  "
         f"{'TblRecall':>10}  {'ColRecall':>10}  "
-        f"{'ModeOK':>8}  {'Lat(ms)':>9}"
+        f"{'ModeOK':>8}  {'ColMode':>8}  {'Lat(ms)':>9}"
     )
     print(header)
     print("-" * len(header))
@@ -223,7 +281,7 @@ def print_report(summary: Dict, show_misses: int) -> None:
             f"L{level:<7}{stats['n']:>5}  "
             f"{stats['table_hit@1']:>8.2f}%  {stats['table_hit@topk']:>8.2f}%  "
             f"{stats['table_recall_ratio']*100:>9.2f}%  {stats['column_recall_ratio']*100:>9.2f}%  "
-            f"{stats['mode_correct']:>7.2f}%  {stats['avg_latency_ms']:>8.1f}"
+            f"{stats['mode_correct']:>7.2f}%  {stats['column_mode_correct']:>7.2f}%  {stats['avg_latency_ms']:>8.1f}"
         )
     o = summary["overall"]
     print("-" * len(header))
@@ -231,12 +289,12 @@ def print_report(summary: Dict, show_misses: int) -> None:
         f"{'ALL':<8}{o['n']:>5}  "
         f"{o['table_hit@1']:>8.2f}%  {o['table_hit@topk']:>8.2f}%  "
         f"{o['table_recall_ratio']*100:>9.2f}%  {o['column_recall_ratio']*100:>9.2f}%  "
-        f"{o['mode_correct']:>7.2f}%  {o['avg_latency_ms']:>8.1f}"
+        f"{o['mode_correct']:>7.2f}%  {o['column_mode_correct']:>7.2f}%  {o['avg_latency_ms']:>8.1f}"
     )
     print("=" * 100)
 
     if summary.get("sweep"):
-        print("\nTHRESHOLD SWEEP (ModeOK %) -- overall ve level bazinda")
+        print("\nTHRESHOLD SWEEP — tablo ModeOK (%)")
         thresholds = sorted(summary["sweep"].keys())
         print(f"{'Level':<8}" + "".join(f"{f'th={th:.2f}':>10}" for th in thresholds))
         print("-" * (8 + 10 * len(thresholds)))
@@ -251,6 +309,22 @@ def print_report(summary: Dict, show_misses: int) -> None:
         print(row)
         print("=" * (8 + 10 * len(thresholds)))
 
+    if summary.get("sweep_column"):
+        print("\nTHRESHOLD SWEEP — kolon ColModeOK (%)")
+        thresholds = sorted(summary["sweep_column"].keys())
+        print(f"{'Level':<8}" + "".join(f"{f'th={th:.2f}':>10}" for th in thresholds))
+        print("-" * (8 + 10 * len(thresholds)))
+        for level, stats in summary["by_level"].items():
+            row = f"L{level:<7}"
+            for th in thresholds:
+                row += f"{stats['sweep_column_mode_correct'][th]:>9.2f}%"
+            print(row)
+        row = f"{'ALL':<8}"
+        for th in thresholds:
+            row += f"{summary['sweep_column'][th]:>9.2f}%"
+        print(row)
+        print("=" * (8 + 10 * len(thresholds)))
+
     if show_misses > 0:
         for level, stats in summary["by_level"].items():
             print(f"\n[LEVEL {level}] toplam {stats['misses_total']} kacis (ornek {len(stats['misses'])}):")
@@ -259,7 +333,10 @@ def print_report(summary: Dict, show_misses: int) -> None:
                 print(f"  exp  : tables={m['expected_tables']} | pairs={m['expected_pairs']}")
                 print(f"  got  : top1={m['got_top1']} | topK={m['got_tables_topk']}")
                 print(f"         pairs={m['got_pairs_topk']}")
-                print(f"  mode : {m['table_mode']}  margin={m['margin']:.4f}")
+                print(
+                    f"  mode : table={m['table_mode']} (margin={m['margin']:.4f})  "
+                    f"col={m['column_mode']} (cmargin={m['column_margin']:.4f})"
+                )
                 print()
 
 

@@ -426,7 +426,7 @@
         "value": "20000000"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "ATYuzOlcumu"
       },
       {
@@ -650,7 +650,7 @@
         "value": "2023"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "IlAd"
       }
     ]
@@ -700,7 +700,7 @@
         "value": "5000"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Mahalle"
       }
     ]
@@ -956,7 +956,7 @@
         "value": "2024-01-01T00:00:00Z"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Mevkii"
       },
       {
@@ -1180,7 +1180,7 @@
         "value": "Ziraat"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "IlceAd"
       }
     ]
@@ -1344,7 +1344,7 @@
         "column": "TutarEUR"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Ada"
       }
     ]
@@ -1388,7 +1388,7 @@
         "value": "A006"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Mahalle"
       },
       {
@@ -1488,7 +1488,7 @@
         "column": "AsgariToplamEmlakBeyanDegeri"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Ada"
       }
     ]
@@ -1612,7 +1612,7 @@
         "value": "Kaza Tespit Davası"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "IlceAd"
       }
     ]
@@ -1728,7 +1728,7 @@
         "column": "TutarTL"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "BBNiteligi"
       }
     ]
@@ -1756,7 +1756,7 @@
         "value": "900"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Ada"
       }
     ]
@@ -1900,7 +1900,7 @@
         "value": "300.0"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Mevkii"
       }
     ]
@@ -1996,7 +1996,7 @@
         "value": "bitişik"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "AnaTasinmazNiteligi"
       }
     ]
@@ -2236,7 +2236,7 @@
         "value": "Yol"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Parsel"
       }
     ]
@@ -2428,7 +2428,7 @@
         "value": "2009-01-01T00:00:00Z"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Ada"
       }
     ]
@@ -2908,7 +2908,7 @@
         "value": "Doğukan"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Ada"
       }
     ]
@@ -3072,7 +3072,7 @@
         "column": "Hmax"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "BBNO"
       }
     ]
@@ -3082,7 +3082,7 @@
     "question": "Tapu türü 'Tapusuz' görünen taşınmazların listesini bir alabilir miyim?",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "TapuTuruAd",
         "operator": "=",
         "value": "Tapusuz"
@@ -3094,7 +3094,7 @@
     "question": "Tapu türü 'Kat Mülkiyeti' olan yerlerdeki mülkiyet hisse paylarımız (HissePay) ne durumda?",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "TapuTuruAd",
         "operator": "=",
         "value": "Kat Mülkiyeti"
@@ -3110,7 +3110,7 @@
     "question": "Tapu kaydında 'Ana Taşınmaz' olarak geçen yerlerin, imardaki TAKS oranlarını ve güncel piyasa ekspertiz değerlerini (TL) acil dökelim.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "TapuTuruAd",
         "operator": "=",
         "value": "Ana Taşınmaz"
@@ -3130,7 +3130,7 @@
     "question": "Mahalle bilgisi 'Gaziosmanpaşa' olan tapu kayıtlarını getir.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Mahalle",
         "operator": "=",
         "value": "Gaziosmanpaşa"
@@ -3142,7 +3142,7 @@
     "question": "Tapuda 'Kavaklı' mahallesinde bulunan mülklerin belediyedeki sokak rayiç bedellerine bir göz atalım.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Mahalle",
         "operator": "=",
         "value": "Kavaklı"
@@ -3158,7 +3158,7 @@
     "question": "Mahallesi 'dörtyol' olan binaların, aktif kira sözleşmelerindeki taraf bilgilerini ve hukuk departmanındaki dava dosya numaralarını çek.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Mahalle",
         "operator": "=",
         "value": "dörtyol"
@@ -3178,7 +3178,7 @@
     "question": "Mevkii 'Çukur Mevkii' geçen parselleri filtrelesene.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Mevkii",
         "operator": "=",
         "value": "Çukur Mevkii"
@@ -3190,7 +3190,7 @@
     "question": "Mevkii olarak 'Filistin Caddesi' yazan yerlerdeki yapıların toplam kat sayılarını (BinaToplamKatSayisi) görebilir miyiz?",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Mevkii",
         "operator": "=",
         "value": "Filistin Caddesi"
@@ -3206,7 +3206,7 @@
     "question": "Tapudaki mevkii 'kuzey batı' olan yerlerin, sigorta poliçelerini yapan firmaları ve oralara zimmetli araç plakalarını raporla.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Mevkii",
         "operator": "=",
         "value": "kuzey batı"
@@ -3226,7 +3226,7 @@
     "question": "Ada numarası '1234' olan tapu kayıtlarını bul.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Ada",
         "operator": "=",
         "value": "1234"
@@ -3238,7 +3238,7 @@
     "question": "Adası '3456' olan parsellerin mülkiyet edinim sebeplerine (miras, satın alma vb.) bir bakalım.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Ada",
         "operator": "=",
         "value": "3456"
@@ -3254,7 +3254,7 @@
     "question": "Ada no '5678' olan taşınmazların imar planlarındaki Hmax sınırlarını ve emlak beyanlarındaki asgari arsa bedellerini acil çıkar.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Ada",
         "operator": "=",
         "value": "5678"
@@ -3274,7 +3274,7 @@
     "question": "Parsel numarası '99' olan arazileri listeleyelim.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Parsel",
         "operator": "=",
         "value": "99"
@@ -3286,7 +3286,7 @@
     "question": "Parsel no '233' olan mülkler için daha önce hangi bakım türlerinde (BakimTipiAdi) servis işlemi yapılmış?",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Parsel",
         "operator": "=",
         "value": "233"
@@ -3302,7 +3302,7 @@
     "question": "Tapu parseli '56' olan binaların devam eden dava konularını ve güncel piyasa satılabilirlik (Zor/Kolay) durumlarını kontrol et.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Parsel",
         "operator": "=",
         "value": "56"
@@ -3322,7 +3322,7 @@
     "question": "Bağımsız bölüm numarası (BBNO) '5743' olan daireyi bul.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "BBNO",
         "operator": "=",
         "value": "5743"
@@ -3334,7 +3334,7 @@
     "question": "Bağımsız bölüm nosu 'Apartman' olarak girilmiş yerlerin ödenen yıllık gider tutarlarını (TL) görebilir miyiz?",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "BBNO",
         "operator": "=",
         "value": "Apartman"
@@ -3350,7 +3350,7 @@
     "question": "BBNO bilgisi '765' olan yerlerin kira sözleşmesi bitiş tarihlerine ve varsa cihazlarının garanti bakım firmalarına bir göz atalım.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "BBNO",
         "operator": "=",
         "value": "765"
@@ -3370,7 +3370,7 @@
     "question": "Taşınmaz kimlik no (Tkgm) '987654321012345' olan kaydı sistemden çek.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "TasinmazKimlikNo",
         "operator": "=",
         "value": "987654321012345"
@@ -3382,7 +3382,7 @@
     "question": "Kimlik numarası '123456789098765' olan gayrimenkuller için devlete ödediğimiz vergi tutarlarını (TL) bir dökelim.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "TasinmazKimlikNo",
         "operator": "=",
         "value": "123456789098765"
@@ -3398,7 +3398,7 @@
     "question": "Taşınmaz kimlik nosu '213256' olan arsaların yapıdaki mevcut kullanım alanlarını ve imar plan lejantlarını raporla.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "TasinmazKimlikNo",
         "operator": "=",
         "value": "213256"
@@ -3418,7 +3418,7 @@
     "question": "Ana taşınmaz yüzölçümü 5000 metrekareden büyük olan arazileri filtrele.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "ATYuzOlcumu",
         "operator": ">",
         "value": "5000"
@@ -3430,7 +3430,7 @@
     "question": "Tapu alanı 4000 m2'den küçük olan yerlerin belediyedeki toplam emlak beyan değerleri (matrah) ne kadar?",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "ATYuzOlcumu",
         "operator": "<",
         "value": "4000"
@@ -3446,7 +3446,7 @@
     "question": "Yüzölçümü tam 62075.0 m2 olan o devasa mülklerin en son değerleme rapor tarihlerini ve mülkiyetteki malik ad soyad bilgilerini getir.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "ATYuzOlcumu",
         "operator": "=",
         "value": "62075.0"
@@ -3466,7 +3466,7 @@
     "question": "Bağımsız bölüm niteliği 'Garaj / Otopark' olan kayıtları listeleyelim.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "BBNiteligi",
         "operator": "=",
         "value": "Garaj / Otopark"
@@ -3478,7 +3478,7 @@
     "question": "Bölüm niteliği 'mesken' olan evler için ödenen sigorta prim (TutarTL) masraflarını bir görelim.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "BBNiteligi",
         "operator": "=",
         "value": "mesken"
@@ -3494,7 +3494,7 @@
     "question": "Bağımsız bölüm niteliği 'arazi' görünen tapuların, varsa davacı taraf bilgilerini (TarafAdi1) ve yabancı para cinsinden (USD) sözleşme tutarlarını dök.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "BBNiteligi",
         "operator": "=",
         "value": "arazi"
@@ -3514,7 +3514,7 @@
     "question": "Kurum adı 'Kadıköy Tapu Müdürlüğü' olan dosyaları bir bulsana.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "KurumAdi",
         "operator": "=",
         "value": "Kadıköy Tapu Müdürlüğü"
@@ -3526,7 +3526,7 @@
     "question": "İşlemleri 'Çankaya Tapu Müdürlüğü'nden yapılan yerlerdeki davalı olduğumuz hukuk dosya numaralarına bir bakalım.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "KurumAdi",
         "operator": "=",
         "value": "Çankaya Tapu Müdürlüğü"
@@ -3542,7 +3542,7 @@
     "question": "Kurum olarak 'erfelek ilçe tapu müdürlüğü' geçen mülklerin, Euro bazlı ekspertiz değerlerini ve emlak beyanındaki dönem (yıl) bilgilerini kontrol edelim.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "KurumAdi",
         "operator": "=",
         "value": "erfelek ilçe tapu müdürlüğü"
@@ -3600,7 +3600,7 @@
         "column": "BitisTarihi"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Mahalle"
       }
     ]
@@ -3724,7 +3724,7 @@
         "value": "Kazan Holding"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Ada"
       }
     ]
@@ -3916,7 +3916,7 @@
         "value": "Hırsızlık Sigortası"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Ada"
       }
     ]
@@ -4080,7 +4080,7 @@
         "column": "Konu"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "BBNO"
       }
     ]
@@ -4176,7 +4176,7 @@
         "column": "TutarTL"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Mevkii"
       }
     ]
@@ -4268,7 +4268,7 @@
         "value": "2"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "BBNiteligi"
       },
       {
@@ -4348,7 +4348,7 @@
         "value": "2025-01-01T00:00:00Z"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Ada"
       }
     ]
@@ -4560,7 +4560,7 @@
         "column": "SigortaFirmasi"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Mahalle"
       }
     ]
@@ -4700,7 +4700,7 @@
         "value": "2000-01-01T00:00:00Z"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Ada"
       },
       {
@@ -4810,7 +4810,7 @@
     "question": "İl adı 'Ankara' olmayan diğer şehirlerdeki tapu kayıtlarını filtrele.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "IlAd",
         "operator": "!=",
         "value": "Ankara"
@@ -4822,7 +4822,7 @@
     "question": "İl isminde 'İzmir' geçen bölgelerdeki yapıların bina toplam kat sayıları genelde kaçmış?",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "IlAd",
         "operator": "LIKE",
         "value": "%İzmir%"
@@ -4838,7 +4838,7 @@
     "question": "Tapuda ili dolu olan (boş olmayan) tüm mülklerin ruhsattaki motor numaralarını ve ödeme yaptığımız vergi kurumlarını listeleyelim.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "IlAd",
         "operator": "IS NOT NULL",
         "value": "NULL"
@@ -4858,7 +4858,7 @@
     "question": "Bağımsız bölüm brüt yüzölçümü 150 metrekareden büyük olan geniş daireleri bul.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "BBBrutYuzOlcumu",
         "operator": ">",
         "value": "150"
@@ -4870,7 +4870,7 @@
     "question": "Brüt alanı 100 m2'nin altında kalan küçük ofislerin, sözleşme başlangıç tarihlerini bir kontrol et.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "BBBrutYuzOlcumu",
         "operator": "<",
         "value": "100"
@@ -4886,7 +4886,7 @@
     "question": "Brüt m2'si 200 ve üzerinde (>=) olan devasa taşınmazların güncel değerleme tutarlarını (TL) ve poliçe kesen sigorta firmalarını acil raporla.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "BBBrutYuzOlcumu",
         "operator": ">=",
         "value": "200"
@@ -4906,7 +4906,7 @@
     "question": "Tapudaki ilçe adında 'Çankaya' kelimesi geçen (LIKE) bölgeleri bir görelim.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "IlceAd",
         "operator": "LIKE",
         "value": "%Çankaya%"
@@ -4918,7 +4918,7 @@
     "question": "İlçe bilgisi boş bırakılmış tapu kayıtlarının, emlak beyanlarındaki sokak rayiç bedellerine bir göz atalım.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "IlceAd",
         "operator": "IS NULL",
         "value": "NULL"
@@ -4934,7 +4934,7 @@
     "question": "İlçesi 'Kadıköy' haricindeki diğer lokasyonların, imar durumu arka bahçe mesafelerini ve mülkiyet edinme yevmiye numaralarını çek.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "IlceAd",
         "operator": "!=",
         "value": "Kadıköy"
@@ -4954,7 +4954,7 @@
     "question": "Tapu blok numarası dolu olan (girilmiş) kayıtları dök.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Blok",
         "operator": "IS NOT NULL",
         "value": "NULL"
@@ -4966,7 +4966,7 @@
     "question": "Blok numarası 'A' olmayan binaların, kasko bitiş tarihlerine (Sigortalar) bakalım.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Blok",
         "operator": "!=",
         "value": "A"
@@ -4982,7 +4982,7 @@
     "question": "Blok ismi 'B' ile başlayan (LIKE) sitelerdeki varlıkların, çıkılan bakım masraflarını (TutarTL) ve davacı olduğumuz hukuk konularını listele.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Blok",
         "operator": "LIKE",
         "value": "B%"
@@ -5002,7 +5002,7 @@
     "question": "Cilt numarası 50'den küçük olan eski tapuları görebilir miyiz?",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "CiltNo",
         "operator": "<",
         "value": "50"
@@ -5014,7 +5014,7 @@
     "question": "Tapu cilt numarası 100 ve üzerinde olan (>=) kayıtların bağlı olduğu sözleşme tiplerini çıkar.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "CiltNo",
         "operator": ">=",
         "value": "100"
@@ -5030,7 +5030,7 @@
     "question": "Cilt numarası boş bırakılmış olan taşınmazların, ödenen dolar bazlı vergilerini ve kullanım şekillerini acilen raporla.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "CiltNo",
         "operator": "IS NULL",
         "value": "NULL"
@@ -5050,7 +5050,7 @@
     "question": "Net yüzölçümü 80 m2'den küçük veya eşit (<=) olan kompakt alanları filtrele.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "BBNetYuzOlcumu",
         "operator": "<=",
         "value": "80"
@@ -5062,7 +5062,7 @@
     "question": "Net alanı 120 metrekareden büyük (>) olan lüks yapıların ekspertiz satış zorluk durumlarına (Satilabilirlik) bir bakalım.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "BBNetYuzOlcumu",
         "operator": ">",
         "value": "120"
@@ -5078,7 +5078,7 @@
     "question": "Net yüzölçümü girilmiş olan (dolu olan) binaların, ruhsattaki model yıllarını ve ödenen euro gider faturalarını listele.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "BBNetYuzOlcumu",
         "operator": "IS NOT NULL",
         "value": "NULL"
@@ -5098,7 +5098,7 @@
     "question": "Tapudaki arsa payı 10'dan büyük olan yerleri görebilir miyiz?",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "ArsaPay",
         "operator": ">",
         "value": "10"
@@ -5110,7 +5110,7 @@
     "question": "Arsa payı 10'dan büyük olan mülklerin, sigorta firması dolu olan (girilmiş olan) kayıtlarını dök.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "ArsaPay",
         "operator": ">",
         "value": "10"
@@ -5128,7 +5128,7 @@
     "question": "Arsa payı 5'ten küçük olan yerlerde; bakım açıklamasında 'kaza' geçen araçları ve Ankara doğumlu olan kullanıcıları listele.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "ArsaPay",
         "operator": "<",
         "value": "5"
@@ -5152,7 +5152,7 @@
     "question": "Pafta numarası 'G22' ile başlayan tapu kayıtlarını getir.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Pafta",
         "operator": "LIKE",
         "value": "G22%"
@@ -5164,7 +5164,7 @@
     "question": "Paftası 'G22' ile başlayan yerlerin, ödeme yeri 'Şube' haricinde olan giderlerini kontrol et.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Pafta",
         "operator": "LIKE",
         "value": "G22%"
@@ -5182,7 +5182,7 @@
     "question": "Tapuda paftası girilmiş (boş olmayan) yerlerde; karşı tarafın rolü 'Şüpheli' olan dosyaları ve kırmızı renkli ruhsatlı araçları acil çıkar.",
     "expected_targets": [
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "Pafta",
         "operator": "IS NOT NULL",
         "value": "NULL"
@@ -5356,7 +5356,7 @@
         "value": "2024-01-01T00:00:00Z"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "AnaTasinmazNiteligi",
         "operator": "IS NOT NULL",
         "value": "NULL"
@@ -5518,7 +5518,7 @@
         "value": "Ayrık"
       },
       {
-        "table": "Tapular",
+        "table": "Tasinmazlar",
         "column": "KurumAdi",
         "operator": "LIKE",
         "value": "%Müdürlüğü%"

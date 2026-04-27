@@ -1,13 +1,20 @@
 """
 SQL Pipeline:
-    structured filter (LLM/mock) -> SQL uretimi -> dogrulama + fallback
+    structured filter -> SQL uretimi -> dogrulama + fallback
 
-Eski aşama_5 + aşama_6 + aşama_8 dosyalari bu tek dosyada birlesti.
+Uc ayri filter uretimi destekler:
+    1) retrieval_based_filter_generate(query)  <- en hizli, LLM gerektirmez
+    2) mock_llm_filter_generate(query)         <- demo/test
+    3) llm_filter_generate(query)              <- Ollama ile gercek LLM
+
+Retrieval-based yol, ara katmanin retrieval'ini (score_tables + score_columns)
+kullanip top-1 tablo + kolondan structured filter uretir. Value ve operator
+dogrudan sorgudan regex ile cikarilir; LLM latency'si ve maliyet yok.
 
 Akis:
-    llm_filter_generate(query) -> {"table","column","type","operator","value"}
-    generate_sql(filter_info)  -> "SELECT ... FROM ... WHERE ...;"
-    validate_and_finalize_sql  -> (valid, final_sql)   # fallback dahil
+    retrieval_based_filter_generate(q) -> {"table","column","type","operator","value"}
+    generate_sql(filter_info)          -> "SELECT ... FROM ... WHERE ...;"
+    validate_and_finalize_sql          -> (valid, final_sql)  # fallback dahil
 """
 
 from __future__ import annotations
@@ -15,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import socket
 import sqlite3
 import sys
@@ -27,6 +35,7 @@ sys.path.append(os.path.dirname(os.path.dirname(__file__)))
 
 from app.services.normalizasyon import normalize_query
 from app.services.retrieval import score_tables
+from app.services.sorgu_hatti import run_query_pipeline
 
 
 # ----------------------------------------------------------------------
@@ -221,6 +230,163 @@ def _try_parse_json_object(text: str) -> Optional[dict]:
         return None
 
 
+# ----------------------------------------------------------------------
+# Retrieval-based filter (LLM gerektirmez)
+# ----------------------------------------------------------------------
+
+# Turkce karsilastirma anahtar kelimeleri -> SQL operator ipuclari.
+# Hem ASCII'lesmis hem orijinal yazimlari tanimlar.
+_GT_KEYWORDS = {
+    "ustu", "üstü", "ustunde", "üstünde", "uzeri", "üzeri", "uzerinde", "üzerinde",
+    "asan", "aşan", "gecen", "geçen", "buyuk", "büyük", "fazla",
+}
+_LT_KEYWORDS = {
+    "alti", "altı", "altinda", "altında", "kucuk", "küçük", "dusuk", "düşük", "az",
+}
+_GTE_KEYWORDS = {"sonra", "sonraki", "itibaren"}
+_LTE_KEYWORDS = {"once", "önce", "kadar"}
+
+
+def _extract_quoted(query: str) -> Optional[str]:
+    """Tirnak icindeki ilk degeri doner: 'X', "X", `X`, veya Turkce tirnaklar."""
+    patterns = [
+        r"'([^']+)'",
+        r'"([^"]+)"',
+        r"`([^`]+)`",
+        r"[\u2018\u2019]([^\u2018\u2019]+)[\u2018\u2019]",
+        r"[\u201c\u201d]([^\u201c\u201d]+)[\u201c\u201d]",
+    ]
+    for pattern in patterns:
+        match = re.search(pattern, query)
+        if match:
+            return match.group(1).strip()
+    return None
+
+
+def _extract_year(query: str) -> Optional[int]:
+    """Metindeki 4-haneli ilk yili doner (1900-2099)."""
+    match = re.search(r"\b(19|20)\d{2}\b", query)
+    if match:
+        return int(match.group(0))
+    return None
+
+
+def _extract_number(query: str) -> Optional[str]:
+    """
+    Metindeki ilk sayiyi doner (string olarak). 10.000, 10,50 gibi
+    Turkce formatlari da yakalar.
+    """
+    match = re.search(r"\d[\d\.,]*", query)
+    if not match:
+        return None
+    raw = match.group(0)
+    # "10.000" -> "10000", "10,5" -> "10.5"
+    normalized = raw.replace(".", "").replace(",", ".")
+    try:
+        float(normalized)
+        return normalized
+    except ValueError:
+        return None
+
+
+def _derive_comparison_operator(query: str) -> Optional[str]:
+    """Karsilastirma ipuclarindan ('ustu', 'alti' vb.) operator uretir."""
+    q_low = query.lower()
+    tokens = set(re.findall(r"\w+", q_low))
+    if tokens & _GT_KEYWORDS:
+        return ">"
+    if tokens & _LT_KEYWORDS:
+        return "<"
+    if tokens & _GTE_KEYWORDS:
+        return ">="
+    if tokens & _LTE_KEYWORDS:
+        return "<="
+    return None
+
+
+def extract_value_and_operator(
+    query: str, column_type: str
+) -> Tuple[str, str]:
+    """
+    Sorgudan degeri ve uygun operatoru cikarir.
+
+    Oncelik:
+      1. Tirnak icindeki deger -> value = o string
+      2. Yil (1900-2099) + tarih kolonu -> BETWEEN YYYY-01-01 AND YYYY-12-31
+      3. Sayi (text kolon degilse)
+      4. Fallback: bos value, varsayilan operator
+
+    Operator:
+      - Karsilastirma ipucu varsa (ustu/alti/sonra/once) onu kullanir.
+      - Yoksa tip-bazli default (text->LIKE, tarih->BETWEEN, int->=).
+    """
+    default_op = varsayilan_operator(column_type)
+    comparison_op = _derive_comparison_operator(query)
+
+    quoted = _extract_quoted(query)
+    if quoted:
+        operator = "LIKE" if column_type == "text" else (
+            comparison_op or default_op
+        )
+        return quoted, operator
+
+    if column_type in {"timestamptz", "date"}:
+        year = _extract_year(query)
+        if year is not None:
+            if comparison_op in {">", ">="}:
+                return f"{year}-01-01", comparison_op
+            if comparison_op in {"<", "<="}:
+                return f"{year}-12-31", comparison_op
+            return f"{year}-01-01 AND {year}-12-31", "BETWEEN"
+        return "", default_op
+
+    if column_type in {"int", "float"}:
+        number = _extract_number(query)
+        if number is not None:
+            return number, comparison_op or default_op
+        return "", default_op
+
+    # text kolonu ama tirnak yok -> sorgunun son anlam tasiyan kelimelerini
+    # cok sakat bir sekilde value yapmak yerine bos birakip LIKE %...% yap.
+    return "", default_op
+
+
+def retrieval_based_filter_generate(query: str) -> Dict[str, str]:
+    """
+    Retrieval pipeline'ini calistirip top-1 tablo + top-1 kolondan
+    structured filter uretir. Value ve operator sorgudan regex ile
+    cikarilir.
+
+    Donus: {"table","column","type","operator","value"} veya {}.
+    """
+    response = run_query_pipeline(query)
+    if not response.top_tables or not response.top_columns:
+        return {}
+
+    top_table = response.top_tables[0].name
+    top_column_candidates = [
+        c for c in response.top_columns if c.table == top_table
+    ]
+    if not top_column_candidates:
+        top_column_candidates = response.top_columns
+    top_col = top_column_candidates[0]
+
+    value, operator = extract_value_and_operator(query, top_col.type)
+
+    return structured_filter(
+        table=top_col.table,
+        column=top_col.column,
+        column_type=top_col.type,
+        value=value,
+        operator=operator,
+    )
+
+
+# ----------------------------------------------------------------------
+# Mock / LLM tabanli alternatif filter uretimi
+# ----------------------------------------------------------------------
+
+
 def mock_llm_filter_generate(query: str) -> Dict[str, str]:
     mocked = {
         "belediye vergilerini getir": structured_filter(
@@ -305,20 +471,57 @@ def llm_filter_generate(
 # SQL uretimi
 # ----------------------------------------------------------------------
 
+def _sql_quote_value(value: str, column_type: str) -> str:
+    """Tip bazli SQL literal uretir. Basit SQL injection koruma icin tek
+    tirnak escape eder."""
+    escaped = value.replace("'", "''")
+    if column_type in {"int", "float"}:
+        return escaped
+    return f"'{escaped}'"
+
+
 def generate_sql(filter_info: Dict[str, str]) -> str:
+    """
+    filter_info'dan tek-tablo WHERE'li bir SELECT uretir. Value bosaysa
+    guvenli bir sorgu (WHERE 1=1 LIMIT 10) doner; validate_sql bunu
+    kabul etmez ve fallback'a gecer.
+    """
     if not filter_info:
         return ""
     table = filter_info["table"]
     column = filter_info["column"]
+    column_type = filter_info.get("type", "text")
     operator = filter_info["operator"]
-    value = filter_info["value"]
+    value = filter_info.get("value", "")
+
+    if not value:
+        return f"SELECT * FROM {table} WHERE 1=1 LIMIT 10;"
 
     if operator == "LIKE":
         pattern = value if "%" in value else f"%{value}%"
-        return f"SELECT * FROM {table} WHERE {column} LIKE '{pattern}';"
+        escaped = pattern.replace("'", "''")
+        return f"SELECT * FROM {table} WHERE {column} LIKE '{escaped}';"
+
     if operator == "BETWEEN":
-        return f"SELECT * FROM {table} WHERE {column} BETWEEN {value};"
-    return f"SELECT * FROM {table} WHERE {column} {operator} {value};"
+        if " AND " in value.upper():
+            parts = [p.strip() for p in re.split(r"(?i)\s+AND\s+", value, maxsplit=1)]
+            if len(parts) == 2 and parts[0] and parts[1]:
+                low = _sql_quote_value(parts[0], column_type)
+                high = _sql_quote_value(parts[1], column_type)
+                return (
+                    f"SELECT * FROM {table} WHERE "
+                    f"{column} BETWEEN {low} AND {high};"
+                )
+        literal = _sql_quote_value(value, column_type)
+        return f"SELECT * FROM {table} WHERE {column} = {literal};"
+
+    if operator == "IN":
+        items = [p.strip() for p in value.split(",") if p.strip()]
+        literals = ", ".join(_sql_quote_value(i, column_type) for i in items)
+        return f"SELECT * FROM {table} WHERE {column} IN ({literals});"
+
+    literal = _sql_quote_value(value, column_type)
+    return f"SELECT * FROM {table} WHERE {column} {operator} {literal};"
 
 
 def fallback_sql(filter_info: Dict[str, str]) -> str:
@@ -335,6 +538,10 @@ def validate_sql(sql: str) -> bool:
     up = sql.upper()
     ok = all(t in up for t in required_tokens) and sql.strip().endswith(";")
     if not ok:
+        return False
+    # "WHERE 1=1 LIMIT ..." safe-fallback SQL'leri anlamli filter
+    # uretememis olur; validate_and_finalize bunu gorup fallback'a gecer.
+    if "WHERE 1=1" in up:
         return False
     if " BETWEEN " in up:
         return " AND " in up
@@ -401,17 +608,36 @@ def validate_and_finalize_sql(
 # ----------------------------------------------------------------------
 
 DEFAULT_DEMO_QUERIES = [
-    "belediye vergilerini getir",
-    "10000 tl ustu bakimlari getir",
-    "2026 icinde muayene tarihi dolacak ruhsatlar",
+    "Belediye kurumu Vergilerini getir.",
+    "Bakim tutari 10000 TL ustu olan varliklari getir.",
+    "2026 yilinda muayene tarihi dolacak ruhsatlari listele.",
+    "Bakim firmasi 'Dogus Oto' olan araclari getir.",
+    "Satilabilirligi 'Satisi Guc' olan mulkler.",
+    "Imar emsali 2.5 ustu olan arsalari bul.",
+    "Isminde 'Yilmaz' gecen kullanicilari filtrele.",
+    "Plaka '34 ABC 123' olan araci getir.",
 ]
 
 
-def run_demo(use_mock: bool, debug: bool, enable_execution_check: bool) -> None:
-    print(f"\nSQL PIPELINE DEMO | mock={use_mock}")
+def _source_label(src: str) -> str:
+    return {"retrieval": "retrieval", "mock": "mock", "llm": "ollama"}.get(src, src)
+
+
+def _generate_filter(
+    query: str, source: str, debug: bool
+) -> Dict[str, str]:
+    if source == "retrieval":
+        return retrieval_based_filter_generate(query)
+    if source == "mock":
+        return llm_filter_generate(query, use_mock=True, debug=debug)
+    return llm_filter_generate(query, use_mock=False, debug=debug)
+
+
+def run_demo(source: str, debug: bool, enable_execution_check: bool) -> None:
+    print(f"\nSQL PIPELINE DEMO | source={_source_label(source)}")
     print("-" * 120)
     for q in DEFAULT_DEMO_QUERIES:
-        fi = llm_filter_generate(q, use_mock=use_mock, debug=debug)
+        fi = _generate_filter(q, source=source, debug=debug)
         sql = generate_sql(fi)
         ok, final_sql = validate_and_finalize_sql(
             sql, filter_info=fi, enable_execution_check=enable_execution_check
@@ -425,8 +651,19 @@ def run_demo(use_mock: bool, debug: bool, enable_execution_check: bool) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="SQL pipeline demo (filter + sql + validate)")
-    parser.add_argument("--mock", action="store_true", help="Ollama yerine mock filter")
+    parser = argparse.ArgumentParser(
+        description="SQL pipeline demo (filter -> sql -> validate)"
+    )
+    parser.add_argument(
+        "--source",
+        choices=["retrieval", "mock", "llm"],
+        default="retrieval",
+        help="Filter uretim yolu (varsayilan: retrieval). "
+        "retrieval -> retrieval pipeline'den top-1, "
+        "mock -> statik eslesmeler, "
+        "llm -> Ollama API",
+    )
+    parser.add_argument("--mock", action="store_true", help="Kisayol: --source mock")
     parser.add_argument("--debug", action="store_true", help="LLM response detaylari")
     parser.add_argument(
         "--execution",
@@ -434,8 +671,9 @@ if __name__ == "__main__":
         help="SQLITE_DB_PATH uzerinde execution check calistir",
     )
     args = parser.parse_args()
+    chosen_source = "mock" if args.mock else args.source
     run_demo(
-        use_mock=args.mock,
+        source=chosen_source,
         debug=args.debug,
         enable_execution_check=args.execution,
     )

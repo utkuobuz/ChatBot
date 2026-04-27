@@ -10,9 +10,11 @@ Bu dosya uc sey yapar:
      otomatik invalidate
 
 2) Boost sozlukleri (semantic + lexical'in yetmedigi yerde elle destek):
-   - TABLE_HINTS / HUMAN_TABLE_KEYWORDS   : tablo seviyesi
-   - COLUMN_HINTS / HUMAN_COLUMN_KEYWORDS : kolon seviyesi
-   - contextual_table_boost / contextual_column_boost : kurgulu ozel durumlar
+   - Sinonimler artik schema.json icindeki `synonyms` alanlarindan
+     yuklenir. Tek kelimelik girisler rule_boost'a (token overlap),
+     coklu kelimeli girisler human_phrase_boost'a (substring) gider.
+   - contextual_table_boost / contextual_column_boost : kurgulu ozel
+     durumlar (hala kodda, nadir ama ince ayar gerektiren kombinasyonlar).
 
 3) Skorlama:
    - score_tables(normalized_query, top_k) -> siralanmis tablolar
@@ -31,10 +33,12 @@ from __future__ import annotations
 import json
 import os
 import re
+from dataclasses import dataclass
 from functools import lru_cache
-from typing import Dict, Iterable, List, Set, Tuple
+from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 from app.services.embedding import embed_text_local, get_local_embedding_signature
+from app.services.geo_tr import query_touches_geo_name
 
 
 TR_ASCII_MAP = str.maketrans(
@@ -68,6 +72,77 @@ def cache_path() -> str:
     if not os.path.exists(cache_dir):
         os.makedirs(cache_dir)
     return os.path.join(cache_dir, "schema_index_cache.json")
+
+
+@dataclass(frozen=True)
+class EmbeddingMapEntry:
+    """
+    Retrieval vektoru icin takma ad / dogal dil ifadesi.
+
+    hide_physical_id=False (varsayilan): phrase, mevcut tablo+kolon+tip+desc
+    metninin ONUNE eklenir (PascalCase hala vektorde).
+
+    hide_physical_id=True: vektor ve lex icin fiziksel kolon adinin parcalari
+    kullanilmaz; sadece phrase + tip + description (+ tablo adi lex'te).
+    API ciktisi ve SQL uretimi yine schema.json'daki gercek isimlerle kalir.
+    """
+
+    phrase: str
+    hide_physical_id: bool = False
+
+
+def _parse_embedding_map_entry(raw: object) -> Optional[EmbeddingMapEntry]:
+    if isinstance(raw, str):
+        s = raw.strip()
+        return EmbeddingMapEntry(phrase=s) if s else None
+    if isinstance(raw, dict):
+        p = str(raw.get("phrase", "")).strip()
+        if not p:
+            return None
+        hide = bool(raw.get("hide_physical_id"))
+        return EmbeddingMapEntry(phrase=p, hide_physical_id=hide)
+    return None
+
+
+@lru_cache(maxsize=1)
+def load_embedding_map() -> Tuple[Dict[str, EmbeddingMapEntry], Dict[Tuple[str, str], EmbeddingMapEntry]]:
+    """
+    app/embedding_map.json:
+
+    - Tablo/kolon anahtarlari fiziksel isimler (SQL ile ayni).
+    - Deger: string -> sadece phrase, prepend modu.
+    - Deger: {"phrase": "...", "hide_physical_id": true} -> alias modu.
+    """
+    base_dir = os.path.dirname(os.path.dirname(__file__))
+    path = os.path.join(base_dir, "embedding_map.json")
+    if not os.path.exists(path):
+        return {}, {}
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, json.JSONDecodeError):
+        return {}, {}
+    if not isinstance(data, dict):
+        return {}, {}
+    tables: Dict[str, EmbeddingMapEntry] = {}
+    cols: Dict[Tuple[str, str], EmbeddingMapEntry] = {}
+    for k, v in (data.get("tables") or {}).items():
+        if not isinstance(k, str) or k.startswith("_"):
+            continue
+        entry = _parse_embedding_map_entry(v)
+        if entry:
+            tables[k.strip()] = entry
+    for k, v in (data.get("columns") or {}).items():
+        if not isinstance(k, str) or "." not in k or k.startswith("_"):
+            continue
+        t, c = k.split(".", 1)
+        t, c = t.strip(), c.strip()
+        if not t or not c:
+            continue
+        entry = _parse_embedding_map_entry(v)
+        if entry:
+            cols[(t, c)] = entry
+    return tables, cols
 
 
 @lru_cache(maxsize=1)
@@ -152,12 +227,28 @@ def cosine_similarity(a: List[float], b: List[float]) -> float:
 
 
 def _schema_cache_key() -> str:
+    """
+    Cache anahtari schema.json'in tam icerigine baglidir. Tek bir byte
+    degisse (sinonim eklemek dahil) farkli bir anahtar uretir -> cache
+    guvenli bir sekilde invalidate olur. Saniye hassasiyetli mtime
+    yetersizdi, dosyayi acip sha256 hashi alıyoruz (~1ms, schema
+    boyutu ~30KB).
+    """
+    import hashlib
+
     path = schema_path()
     if not os.path.exists(path):
         return "missing-schema"
-    stat = os.stat(path)
+    with open(path, "rb") as f:
+        content_hash = hashlib.sha256(f.read()).hexdigest()[:16]
+    base_dir = os.path.dirname(os.path.dirname(__file__))
+    map_path = os.path.join(base_dir, "embedding_map.json")
+    map_hash = "nomap"
+    if os.path.exists(map_path):
+        with open(map_path, "rb") as f:
+            map_hash = hashlib.sha256(f.read()).hexdigest()[:16]
     embedding_sig = get_local_embedding_signature()
-    return "|".join(["v5", embedding_sig, str(int(stat.st_mtime)), str(stat.st_size)])
+    return "|".join(["v7", embedding_sig, content_hash, map_hash])
 
 
 def _read_index_cache(cache_key: str):
@@ -194,6 +285,7 @@ def load_schema_index() -> Dict[str, List[Dict[str, object]]]:
     if cached is not None:
         return cached
 
+    tbl_extra, col_extra = load_embedding_map()
     table_items: List[Dict[str, object]] = []
     column_items: List[Dict[str, object]] = []
     for table_name, table_meta in schema.items():
@@ -202,6 +294,17 @@ def load_schema_index() -> Dict[str, List[Dict[str, object]]]:
         col_names = [c["name"] if isinstance(c, dict) and "name" in c else str(c) for c in columns]
         tbl_emb_text = table_text(table_name, table_desc, col_names)
         tbl_lex_text = table_lex_text(table_name, col_names)
+        te = tbl_extra.get(table_name)
+        if te:
+            te_norm = to_ascii_lower(te.phrase)
+            if te.hide_physical_id:
+                tbl_emb_text = te_norm
+                if table_desc:
+                    tbl_emb_text += " " + to_ascii_lower(table_desc)
+                tbl_lex_text = te_norm + " " + to_ascii_lower(table_name)
+            else:
+                tbl_emb_text = te_norm + " " + tbl_emb_text
+                tbl_lex_text = tbl_lex_text + " " + te_norm
         table_items.append(
             {
                 "name": table_name,
@@ -220,6 +323,26 @@ def load_schema_index() -> Dict[str, List[Dict[str, object]]]:
                 col_desc = ""
             col_emb_text = column_text(table_name, col_name, col_type, col_desc)
             col_lex_text = column_lex_text(table_name, col_name, col_type)
+            ce = col_extra.get((table_name, col_name))
+            if ce:
+                ce_norm = to_ascii_lower(ce.phrase)
+                if ce.hide_physical_id:
+                    parts_emb = [ce_norm, to_ascii_lower(col_type)]
+                    if col_desc:
+                        parts_emb.append(to_ascii_lower(col_desc))
+                    col_emb_text = " ".join(p for p in parts_emb if p)
+                    col_lex_text = " ".join(
+                        p
+                        for p in (
+                            to_ascii_lower(table_name),
+                            to_ascii_lower(col_type),
+                            ce_norm,
+                        )
+                        if p
+                    )
+                else:
+                    col_emb_text = ce_norm + " " + col_emb_text
+                    col_lex_text = col_lex_text + " " + ce_norm
             column_items.append(
                 {
                     "table": table_name,
@@ -239,6 +362,10 @@ def warm_schema_index(force_rebuild: bool = False) -> None:
     if force_rebuild:
         load_schema_index.cache_clear()
         load_schema_dict.cache_clear()
+        load_schema_terms.cache_clear()
+        load_embedding_map.cache_clear()
+        _load_synonyms_from_schema.cache_clear()
+        all_column_hints.cache_clear()
         cache_file = cache_path()
         if os.path.exists(cache_file):
             os.remove(cache_file)
@@ -250,66 +377,81 @@ def get_schema_item_counts() -> Tuple[int, int]:
     return len(idx["tables"]), len(idx["columns"])
 
 
-TABLE_HINTS: Dict[str, Set[str]] = {
-    "Bakimlar": {"bakim", "servis", "onarim", "ariza", "periyodik"},
-    "Degerlemeler": {"degerleme", "ekspertiz", "rapor", "satilabilirlik"},
-    "EmlakBeyan": {"emlak", "beyan", "rayic", "arsa", "bina", "asgari"},
-    "Garantiler": {"garanti", "garantisi", "garanti_suresi"},
-    "Giderler": {"gider", "masraf", "odeme", "harcama"},
-    "HukukDosyalari": {"hukuk", "dava", "dosya", "taraf", "mahkeme", "konu"},
-    "Imarlar": {"imar", "plan", "taks", "kaks", "hmax", "lejant", "bahce"},
-    "Mulkiyetler": {"mulkiyet", "hisse", "edinme", "terkin", "yevmiye", "malik"},
-    "Ruhsatlar": {"ruhsat", "plaka", "model", "muayene", "sasi", "motor", "tescil"},
-    "Sigortalar": {"sigorta", "police", "teminat", "hasar"},
-    "Sozlesmeler": {"sozlesme", "kontrat", "taraf", "anlasma"},
-    "Tasinmazlar": {"tapu", "tasinmaz", "ada", "parsel", "pafta", "kat", "bbno", "geometri"},
-    "VarlikKullanicilar": {"kullanici", "adsoyad", "tc", "telefon", "dogum"},
-    "Varliklar": {"varlik", "envanter", "kod", "tip", "alttip"},
-    "Vergiler": {"vergi", "kurum", "tahsilat", "beyan", "vergi_tarihi"},
-    "Yapilar": {"yapi", "oda", "salon", "mutfak", "banyo", "balkon", "iskan"},
-}
+@lru_cache(maxsize=1)
+def _load_synonyms_from_schema() -> Tuple[
+    Dict[str, Set[str]],
+    Dict[str, Set[str]],
+    Dict[Tuple[str, str], Set[str]],
+    Dict[Tuple[str, str], Set[str]],
+]:
+    """
+    schema.json icindeki `hints` ve `phrases` alanlarini okur; dort
+    sozluk halinde doner:
 
-HUMAN_TABLE_KEYWORDS: Dict[str, Set[str]] = {
-    "Bakimlar": {"bakim", "servis", "onarim", "tamir", "periyodik", "yag", "filtre"},
-    "Degerlemeler": {"degerleme", "ekspertiz", "piyasa", "rayic", "satilabilirlik", "rapor"},
-    "EmlakBeyan": {"emlak", "beyan", "rayic", "matrah", "asgari", "vergi degeri"},
-    "Garantiler": {"garanti", "garanti suresi", "garanti bitis"},
-    "Giderler": {"gider", "fatura", "odeme", "harcama", "masraf", "borc"},
-    "HukukDosyalari": {"dava", "hukuk", "mahkeme", "icra", "dosya", "davali", "davaci"},
-    "Imarlar": {"imar", "plan", "olcek", "taks", "kaks", "hmax", "cekme mesafesi", "lejant"},
-    "Mulkiyetler": {"mulkiyet", "malik", "hisse", "pay", "edinme", "yevmiye", "aidiyet"},
-    "Ruhsatlar": {"ruhsat", "plaka", "sasi", "motor", "muayene", "tescil", "arac"},
-    "Sigortalar": {"sigorta", "police", "kasko", "dask", "teminat", "bitis"},
-    "Sozlesmeler": {"sozlesme", "kontrat", "kira", "anlasma", "taraf"},
-    "Tasinmazlar": {"tapu", "tasinmaz", "arsa", "gayrimenkul", "ada", "parsel", "pafta", "mevkii", "mahalle"},
-    "VarlikKullanicilar": {"kullanici", "devir", "ad soyad", "tc", "telefon"},
-    "Varliklar": {"varlik", "asset", "envanter", "tip", "alt tip"},
-    "Vergiler": {"vergi", "belediye", "maliye", "mtv", "ctv", "stopaj", "tahsilat"},
-    "Yapilar": {"yapi", "oda", "salon", "banyo", "mutfak", "balkon", "metrekare", "kat"},
-}
+        (table_hints, table_phrases, column_hints, column_phrases)
 
-COLUMN_HINTS: Dict[Tuple[str, str], Set[str]] = {
-    ("Vergiler", "VergiTarihi"): {"vergi", "tarih", "odeme_tarihi"},
-    ("Vergiler", "SonrakiVergiTarihi"): {"sonraki", "vergi", "tarih"},
-    ("Vergiler", "Kurum"): {"vergi", "kurum", "belediye"},
-    ("Bakimlar", "BakimTarihi"): {"bakim", "tarih"},
-    ("Bakimlar", "SonrakiBakimTarihi"): {"sonraki", "bakim", "tarih"},
-    ("Bakimlar", "BakimFirmasi"): {"bakim", "firma", "servis"},
-    ("Bakimlar", "TutarTL"): {"bakim", "tl", "tutar"},
-    ("Bakimlar", "TutarUSD"): {"bakim", "usd", "tutar"},
-    ("Ruhsatlar", "MuayeneGecerlilikTarihi"): {"muayene", "gecerlilik", "tarih"},
-    ("Ruhsatlar", "Plaka"): {"plaka"},
-    ("Ruhsatlar", "ModelYili"): {"model", "yil"},
-}
+    - table_hints   : token-level overlap icin. Eski TABLE_HINTS.
+    - table_phrases : substring match icin. Eski HUMAN_TABLE_KEYWORDS.
+    - column_hints  : token-level overlap icin. Eski COLUMN_HINTS.
+    - column_phrases: substring match icin. Eski HUMAN_COLUMN_KEYWORDS.
 
-HUMAN_COLUMN_KEYWORDS: Dict[Tuple[str, str], Set[str]] = {
-    ("Bakimlar", "BakimTarihi"): {"son bakim", "bakim tarihi", "servise giden"},
-    ("Bakimlar", "SonrakiBakimTarihi"): {"sonraki bakim", "gelecek bakim", "planli bakim"},
-    ("Bakimlar", "BakimFirmasi"): {"bakim firmasi", "yetkili servis", "nerede yapildi"},
-    ("Bakimlar", "TutarTL"): {"bakim tutari", "bakim maliyeti", "kac tl"},
-    ("Ruhsatlar", "MuayeneGecerlilikTarihi"): {"muayene", "muayene gecerlilik", "muayene tarihi"},
-    ("Ruhsatlar", "SasiNo"): {"sasi", "vin"},
-}
+    Ayri iki alan tutulmasi kasitli: bir terim hem `hints` hem
+    `phrases` icinde gorunurse iki boost birden alir; bu eski
+    kalibrasyonla uyumlu.
+    """
+    schema = load_schema_dict()
+    table_hints: Dict[str, Set[str]] = {}
+    table_phrases: Dict[str, Set[str]] = {}
+    column_hints: Dict[Tuple[str, str], Set[str]] = {}
+    column_phrases: Dict[Tuple[str, str], Set[str]] = {}
+
+    def _normalize_list(values: Iterable[str]) -> Set[str]:
+        out: Set[str] = set()
+        for v in values or []:
+            n = to_ascii_lower(str(v).strip())
+            if n:
+                out.add(n)
+        return out
+
+    for table_name, table_meta in schema.items():
+        if not isinstance(table_meta, dict):
+            continue
+        hints = _normalize_list(table_meta.get("hints", []))
+        phrases = _normalize_list(table_meta.get("phrases", []))
+        if hints:
+            table_hints[table_name] = hints
+        if phrases:
+            table_phrases[table_name] = phrases
+
+        for column in table_meta.get("columns", []):
+            if not isinstance(column, dict):
+                continue
+            col_name = str(column.get("name", ""))
+            key = (table_name, col_name)
+            c_hints = _normalize_list(column.get("hints", []))
+            c_phrases = _normalize_list(column.get("phrases", []))
+            if c_hints:
+                column_hints[key] = c_hints
+            if c_phrases:
+                column_phrases[key] = c_phrases
+
+    return table_hints, table_phrases, column_hints, column_phrases
+
+
+def _table_tokens(table_name: str) -> Set[str]:
+    return _load_synonyms_from_schema()[0].get(table_name, set())
+
+
+def _table_phrases(table_name: str) -> Set[str]:
+    return _load_synonyms_from_schema()[1].get(table_name, set())
+
+
+def _column_tokens(table: str, column: str) -> Set[str]:
+    return _load_synonyms_from_schema()[2].get((table, column), set())
+
+
+def _column_phrases(table: str, column: str) -> Set[str]:
+    return _load_synonyms_from_schema()[3].get((table, column), set())
 
 
 @lru_cache(maxsize=1)
@@ -336,24 +478,24 @@ def all_column_hints() -> Dict[Tuple[str, str], Set[str]]:
 
 
 def rule_boost_table(table_name: str, query_tokens: List[str]) -> float:
-    overlap = len(set(query_tokens) & TABLE_HINTS.get(table_name, set()))
+    overlap = len(set(query_tokens) & _table_tokens(table_name))
     return 0.0 if overlap == 0 else min(0.35, 0.12 * overlap)
 
 
 def rule_boost_column(table: str, column: str, query_tokens: List[str]) -> float:
-    hints = set(COLUMN_HINTS.get((table, column), set()))
+    hints = set(_column_tokens(table, column))
     hints |= all_column_hints().get((table, column), set())
     overlap = len(set(query_tokens) & hints)
     return 0.0 if overlap == 0 else min(0.4, 0.14 * overlap)
 
 
 def human_phrase_table_boost(table_name: str, normalized_query: str) -> float:
-    hits = sum(1 for kw in HUMAN_TABLE_KEYWORDS.get(table_name, set()) if kw in normalized_query)
+    hits = sum(1 for kw in _table_phrases(table_name) if kw in normalized_query)
     return 0.0 if hits == 0 else min(0.45, 0.11 * hits)
 
 
 def human_phrase_column_boost(table: str, column: str, normalized_query: str) -> float:
-    hits = sum(1 for kw in HUMAN_COLUMN_KEYWORDS.get((table, column), set()) if kw in normalized_query)
+    hits = sum(1 for kw in _column_phrases(table, column) if kw in normalized_query)
     return 0.0 if hits == 0 else min(0.55, 0.16 * hits)
 
 
@@ -399,6 +541,16 @@ def contextual_column_boost(table: str, column: str, query_tokens: List[str]) ->
             boost += 0.25
         if any(t in token_set for t in {"bitis", "bitecek", "biten", "dolacak", "dolmus"}):
             boost += 0.25
+    if query_touches_geo_name(query_tokens):
+        if table == "Tasinmazlar" and column in {
+            "IlAd",
+            "IlceAd",
+            "Mahalle",
+            "Mevkii",
+        }:
+            boost += 0.22
+        if table == "Yapilar" and column in {"Mahalle", "Cadde", "BinaAdi"}:
+            boost += 0.12
     return boost
 
 
@@ -512,3 +664,74 @@ def score_columns(
 
     column_scores.sort(key=lambda x: x["score"], reverse=True)
     return column_scores[:top_k_columns]
+
+
+def apply_per_table_quota(
+    sorted_columns: List[dict],
+    selected_tables: List[str],
+    min_per_table: int,
+    window: int,
+) -> List[dict]:
+    """
+    Multi-table sorgularda, global skor siralamasi bazen bir tablonun
+    kolonlarini top-10 icinde baskin kilip, ikinci/ucuncu tablonun
+    kolonlarinin disari dusmesine yol acar. Bu fonksiyon, ilk `window`
+    slot'unda her secili tablonun en az `min_per_table` kolonla temsil
+    edilmesini garanti eder.
+
+    Strateji (rezervasyon + doldurma):
+      1. Her secili tablonun global top skorlu `min_per_table` kolonu
+         pencereye rezerve edilir.
+      2. Kalan slot'lar global en yuksek skorlu (rezerve edilmemis)
+         kolonlarla doldurulur.
+      3. Pencere kendi icinde skor sirasina konur.
+      4. Geriye kalan kolonlar (pencere disi) orijinal skor sirasini
+         korur.
+
+    Args:
+        sorted_columns: score_columns()'un donduru skorla sirali liste.
+        selected_tables: margin gate'in sectigi tablolar.
+        min_per_table: her secili tabloya garanti edilen minimum kolon.
+        window: kotanin uygulanacagi pencere boyutu (tipik 10).
+
+    Returns:
+        Yeniden siralanmis kolon listesi. Giris listesiyle ayni uzunlukta.
+    """
+    if min_per_table <= 0 or window <= 0:
+        return sorted_columns
+    if len(selected_tables) <= 1:
+        return sorted_columns
+    if len(selected_tables) * min_per_table > window:
+        return sorted_columns
+    if window >= len(sorted_columns):
+        return sorted_columns
+
+    def key(c: dict) -> Tuple[str, str]:
+        return (str(c["table"]), str(c["column"]))
+
+    taken: Set[Tuple[str, str]] = set()
+    reserved: List[dict] = []
+    for tname in selected_tables:
+        count = 0
+        for c in sorted_columns:
+            if count >= min_per_table:
+                break
+            if c["table"] == tname and key(c) not in taken:
+                reserved.append(c)
+                taken.add(key(c))
+                count += 1
+
+    filler: List[dict] = []
+    remaining_budget = window - len(reserved)
+    for c in sorted_columns:
+        if len(filler) >= remaining_budget:
+            break
+        if key(c) not in taken:
+            filler.append(c)
+            taken.add(key(c))
+
+    window_cols = reserved + filler
+    window_cols.sort(key=lambda c: c["score"], reverse=True)
+
+    rest_cols = [c for c in sorted_columns if key(c) not in taken]
+    return window_cols + rest_cols

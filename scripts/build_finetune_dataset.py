@@ -1,14 +1,17 @@
 """
 Fine-tune dataset uretici.
 
+Oncelik: sema + retrieval cache guncel olsun:
+  python scripts/prep_pre_llm.py all
+
 Amac:
 - NL -> SQL pair'leri uretmek (edge-case varyantlariyla birlikte)
 - Cikti: JSONL (prompt, completion)
 - Dataset hedefi: 10K-15K+
 
 Akis:
-    query -> llm_filter_generate -> generate_sql -> validate_sql
-    Fallback: retrieval top-1 tablo/kolonla basit SELECT
+  query -> llm_filter_generate -> generate_sql -> validate_sql
+  Fallback: retrieval top-1 tablo/kolonla basit SELECT
 """
 
 import argparse

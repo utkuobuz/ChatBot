@@ -10,17 +10,46 @@
       {
         "name": "BakimTarihi",
         "type": "timestamptz",
-        "description": "bakımın yapıldığı tarih, servise giriş günü, geçmiş servis kaydı, ne zaman servise gitti, servis tarihi, bakım günü, son bir ayda gidenler, 2022 yılına ait"
+        "description": "bakımın yapıldığı tarih, servise giriş günü, geçmiş servis kaydı, ne zaman servise gitti, servis tarihi, bakım günü, son bir ayda gidenler, 2022 yılına ait",
+        "hints": [
+          "bakim",
+          "tarih"
+        ],
+        "phrases": [
+          "son bakim",
+          "bakim tarihi",
+          "servise giden"
+        ]
       },
       {
         "name": "SonrakiBakimTarihi",
         "type": "timestamptz",
-        "description": "gelecek bakım zamanı, sonraki servis tarihi, bakım periyodu bitişi, bir sonraki randevu, bakım zamanı geçmiş, gecikmiş bakım, vadesi dolan bakım"
+        "description": "gelecek bakım zamanı, sonraki servis tarihi, bakım periyodu bitişi, bir sonraki randevu, bakım zamanı geçmiş, gecikmiş bakım, vadesi dolan bakım",
+        "hints": [
+          "sonraki",
+          "bakim",
+          "tarih"
+        ],
+        "phrases": [
+          "sonraki bakim",
+          "gelecek bakim",
+          "planli bakim"
+        ]
       },
       {
         "name": "BakimFirmasi",
         "type": "text",
-        "description": "bakımı yapan yer, servis adı, firma ismi, otokoç, doğuş oto, yetkili servis, özel servis, tamirhane, hangi bayi"
+        "description": "bakımı yapan yer, servis adı, firma ismi, otokoç, doğuş oto, yetkili servis, özel servis, tamirhane, hangi bayi",
+        "hints": [
+          "bakim",
+          "firma",
+          "servis"
+        ],
+        "phrases": [
+          "bakim firmasi",
+          "yetkili servis",
+          "nerede yapildi"
+        ]
       },
       {
         "name": "Aciklama",
@@ -30,18 +59,49 @@
       {
         "name": "TutarTL",
         "type": "float",
-        "description": "bakım maliyeti TL, servis faturası rakamı, kaç para tutar, ödeme miktarı lira, servis bedeli, toplam harcama TL, bakım masrafı, lira"
+        "description": "bakım maliyeti TL, servis faturası rakamı, kaç para tutar, ödeme miktarı lira, servis bedeli, toplam harcama TL, bakım masrafı, lira",
+        "hints": [
+          "bakim",
+          "tl",
+          "tutar"
+        ],
+        "phrases": [
+          "bakim tutari",
+          "bakim maliyeti",
+          "kac tl"
+        ]
       },
       {
         "name": "TutarUSD",
         "type": "float",
-        "description": "bakım tutarı dolar, dolar bazlı fatura, servis ücreti USD"
+        "description": "bakım tutarı dolar, dolar bazlı fatura, servis ücreti USD",
+        "hints": [
+          "bakim",
+          "usd",
+          "tutar"
+        ]
       },
       {
         "name": "TutarEUR",
         "type": "float",
         "description": "bakım bedeli euro, euro bazında ödeme, servis maliyeti EUR"
       }
+    ],
+    "hints": [
+      "bakim",
+      "servis",
+      "onarim",
+      "ariza",
+      "periyodik"
+    ],
+    "phrases": [
+      "bakim",
+      "servis",
+      "onarim",
+      "tamir",
+      "periyodik",
+      "yag",
+      "filtre"
     ]
   },
   "Degerlemeler": {
@@ -70,8 +130,38 @@
       {
         "name": "SatilabilirlikTuruAdi",
         "type": "text",
-        "description": "satışı kolay mı, likidite durumu, pazarlanabilirlik, satılabilirlik türü, satış hızı, satışı zor, orta seviye"
+        "description": "satışı kolay mı, likidite durumu, pazarlanabilirlik, satılabilirlik türü, satış hızı, satışı zor, orta seviye",
+        "hints": [
+          "satis",
+          "satilabilirlik",
+          "satilabilir"
+        ],
+        "phrases": [
+          "satisi guc",
+          "satisi zor",
+          "satisi kolay",
+          "satilabilirlik turu",
+          "satis durumu"
+        ]
       }
+    ],
+    "hints": [
+      "degerleme",
+      "ekspertiz",
+      "rapor",
+      "satilabilirlik",
+      "satis"
+    ],
+    "phrases": [
+      "degerleme",
+      "ekspertiz",
+      "piyasa",
+      "rayic",
+      "satilabilirlik",
+      "rapor",
+      "satisi guc",
+      "satisi zor",
+      "satis durumu"
     ]
   },
   "EmlakBeyan": {
@@ -102,6 +192,22 @@
         "type": "float",
         "description": "toplam beyan değeri rakamı, vergi dairesi toplam bedeli, emlak vergi matrahı, toplam emlak beyan değeri"
       }
+    ],
+    "hints": [
+      "emlak",
+      "beyan",
+      "rayic",
+      "arsa",
+      "bina",
+      "asgari"
+    ],
+    "phrases": [
+      "emlak",
+      "beyan",
+      "rayic",
+      "matrah",
+      "asgari",
+      "vergi degeri"
     ]
   },
   "Garantiler": {
@@ -127,6 +233,16 @@
         "type": "text",
         "description": "garantiyi veren firma, samsung garantili, apple garantisi, vestel, siemens, distribütör, yetkili satıcı"
       }
+    ],
+    "hints": [
+      "garanti",
+      "garantisi",
+      "garanti_suresi"
+    ],
+    "phrases": [
+      "garanti",
+      "garanti suresi",
+      "garanti bitis"
     ]
   },
   "Giderler": {
@@ -162,6 +278,29 @@
         "type": "float",
         "description": "euro bazlı maliyet, eur ödeme tutarı, avrupa para birimi harcaması, euro masrafı"
       }
+    ],
+    "hints": [
+      "gider",
+      "masraf",
+      "odeme",
+      "harcama",
+      "sube",
+      "doviz"
+    ],
+    "phrases": [
+      "gider",
+      "fatura",
+      "odeme",
+      "harcama",
+      "masraf",
+      "borc",
+      "subeden odeme",
+      "doviz gider",
+      "dovizli gider",
+      "euro gider",
+      "usd gider",
+      "tl gider",
+      "odeme yeri"
     ]
   },
   "HukukDosyalari": {
@@ -197,6 +336,29 @@
         "type": "text",
         "description": "davanın konusu, dosyanın özeti, uyuşmazlık konusu, hukuki konu, dava sebebi, alacak davası, tazminat, kamulaştırma"
       }
+    ],
+    "hints": [
+      "hukuk",
+      "dava",
+      "dosya",
+      "taraf",
+      "mahkeme",
+      "konu",
+      "husumet",
+      "husumetli"
+    ],
+    "phrases": [
+      "dava",
+      "hukuk",
+      "mahkeme",
+      "icra",
+      "dosya",
+      "davali",
+      "davaci",
+      "husumet",
+      "husumetli",
+      "aleyhimize",
+      "karsi taraf"
     ]
   },
   "Imarlar": {
@@ -277,6 +439,41 @@
         "type": "text",
         "description": "imar plan çeşidi türü, uygulama planı, nazım plan, mevzi imar planı, koruma amaçlı plan"
       }
+    ],
+    "hints": [
+      "imar",
+      "plan",
+      "taks",
+      "kaks",
+      "hmax",
+      "lejant",
+      "bahce",
+      "emsal",
+      "nizam",
+      "derinlik",
+      "kot"
+    ],
+    "phrases": [
+      "imar",
+      "plan",
+      "olcek",
+      "taks",
+      "kaks",
+      "hmax",
+      "cekme mesafesi",
+      "lejant",
+      "imar emsali",
+      "yapi nizami",
+      "blok nizam",
+      "bitisik nizam",
+      "ayrik nizam",
+      "ikiz nizam",
+      "bina derinligi",
+      "kot alinacak",
+      "imar durumu",
+      "imar toplam alani",
+      "imar plani",
+      "plan notlari"
     ]
   },
   "Mulkiyetler": {
@@ -347,6 +544,35 @@
         "type": "text",
         "description": "terkin yevmiye numarası, iptal yevmiye no, kapatma kaydı numarası, terkin tescil no"
       }
+    ],
+    "hints": [
+      "mulkiyet",
+      "hisse",
+      "edinme",
+      "edinim",
+      "terkin",
+      "yevmiye",
+      "malik",
+      "sebebi",
+      "devir",
+      "tescil"
+    ],
+    "phrases": [
+      "mulkiyet",
+      "malik",
+      "hisse",
+      "pay",
+      "edinme",
+      "yevmiye",
+      "aidiyet",
+      "edinim sebebi",
+      "edinim tarihi",
+      "edinme sebebi",
+      "edinme tarihi",
+      "pay devri",
+      "yevmiye no",
+      "mulkiyet edinim",
+      "tapu devri"
     ]
   },
   "Ruhsatlar": {
@@ -365,7 +591,10 @@
       {
         "name": "Plaka",
         "type": "text",
-        "description": "araç plakası no, 34 plaka, 06 plaka, yabancı plaka, özel plaka no"
+        "description": "araç plakası no, 34 plaka, 06 plaka, yabancı plaka, özel plaka no",
+        "hints": [
+          "plaka"
+        ]
       },
       {
         "name": "Marka",
@@ -380,7 +609,11 @@
       {
         "name": "ModelYili",
         "type": "int",
-        "description": "üretim yılı rakamı, kaç model, araç yaşı, model yılı, 2020 model"
+        "description": "üretim yılı rakamı, kaç model, araç yaşı, model yılı, 2020 model",
+        "hints": [
+          "model",
+          "yil"
+        ]
       },
       {
         "name": "AracTipi",
@@ -395,7 +628,11 @@
       {
         "name": "SasiNo",
         "type": "text",
-        "description": "şasi numarası kodu, vin no, gövde şase no, şasi numarasından"
+        "description": "şasi numarası kodu, vin no, gövde şase no, şasi numarasından",
+        "phrases": [
+          "sasi",
+          "vin"
+        ]
       },
       {
         "name": "MotorNo",
@@ -420,8 +657,43 @@
       {
         "name": "MuayeneGecerlilikTarihi",
         "type": "timestamptz",
-        "description": "vize bitiş tarihi, muayenesi geçmiş, tüvtürk tarihi, muayene geçerlilik günü"
+        "description": "vize bitiş tarihi, muayenesi geçmiş, tüvtürk tarihi, muayene geçerlilik günü",
+        "hints": [
+          "muayene",
+          "gecerlilik",
+          "tarih"
+        ],
+        "phrases": [
+          "muayene",
+          "muayene gecerlilik",
+          "muayene tarihi"
+        ]
       }
+    ],
+    "hints": [
+      "ruhsat",
+      "plaka",
+      "model",
+      "muayene",
+      "sasi",
+      "motor",
+      "tescil",
+      "marka",
+      "arac",
+      "araba"
+    ],
+    "phrases": [
+      "ruhsat",
+      "plaka",
+      "sasi",
+      "motor",
+      "muayene",
+      "tescil",
+      "arac",
+      "arabalar",
+      "araba",
+      "marka",
+      "markasi"
     ]
   },
   "Sigortalar": {
@@ -467,11 +739,36 @@
         "type": "float",
         "description": "euro poliçesi bedeli, EUR sigorta primi, euro tutarı"
       }
+    ],
+    "hints": [
+      "sigorta",
+      "police",
+      "teminat",
+      "hasar",
+      "kasko",
+      "dask",
+      "prim"
+    ],
+    "phrases": [
+      "sigorta",
+      "police",
+      "kasko",
+      "dask",
+      "teminat",
+      "bitis",
+      "kasko primi",
+      "kasko primleri",
+      "sigorta primi"
     ]
   },
   "Sozlesmeler": {
     "description": "Sozlesmeler tablosu hukuki 'KONTRAT', 'KİRA' ve 'ANLAŞMALARDIR'. İçerik: Kira sözleşmesi, bakım anlaşması, taraf bilgisi, kontrat süresi, sözleşme bedeli.",
     "columns": [
+      {
+        "name": "Belge",
+        "type": "text",
+        "description": "sözleşme ek belgesi, yüklenen dosya, PDF yolu, imzalı sözleşme evrakı, belge eki"
+      },
       {
         "name": "SozlesmeTipiAd",
         "type": "text",
@@ -507,6 +804,19 @@
         "type": "float",
         "description": "euro bazlı sözleşme bedeli, euro kira tutarı, euro kontratları"
       }
+    ],
+    "hints": [
+      "sozlesme",
+      "kontrat",
+      "taraf",
+      "anlasma"
+    ],
+    "phrases": [
+      "sozlesme",
+      "kontrat",
+      "kira",
+      "anlasma",
+      "taraf"
     ]
   },
   "Tasinmazlar": {
@@ -520,22 +830,85 @@
       {
         "name": "IlAd",
         "type": "text",
-        "description": "şehir ismi ili, istanbul ili, ankara ili, bursa ilinde, hangi ilde"
+        "description": "şehir ismi ili, istanbul ili, ankara ili, bursa ilinde, hangi ilde, vilayet adı, taşınmazın bulunduğu il, plaka ili, coğrafi bölge",
+        "hints": [
+          "il",
+          "ili",
+          "sehir",
+          "vilayet",
+          "konum",
+          "adres",
+          "bolge"
+        ],
+        "phrases": [
+          "il adi",
+          "hangi il",
+          "ilinde",
+          "vilayet",
+          "sehirde",
+          "bulundugu il",
+          "ankarada",
+          "istanbulda",
+          "izmirde"
+        ]
       },
       {
         "name": "IlceAd",
         "type": "text",
-        "description": "ilçe ismi ilçesi, çankaya, konak, kadıköy, nilüfer ilçesinde, hangi ilçede"
+        "description": "ilçe ismi ilçesi, çankaya, konak, kadıköy, nilüfer ilçesinde, hangi ilçede, belediye sınırları, idari ilçe",
+        "hints": [
+          "ilce",
+          "ilcesi",
+          "bolge",
+          "konum",
+          "adres",
+          "semt"
+        ],
+        "phrases": [
+          "ilce adi",
+          "hangi ilce",
+          "ilcede",
+          "ilcesinde",
+          "merkez ilce",
+          "cankayada",
+          "konakta"
+        ]
       },
       {
         "name": "Mahalle",
         "type": "text",
-        "description": "konum mahalle ismi, yerleşim yeri, semt adı, idari mahalle bilgisi"
+        "description": "konum mahalle ismi, yerleşim yeri, semt adı, idari mahalle bilgisi, tapu mahallesi",
+        "hints": [
+          "mahalle",
+          "mahallesi",
+          "semt",
+          "yerlesim",
+          "konum"
+        ],
+        "phrases": [
+          "mahalle adi",
+          "mahallede",
+          "hangi mahalle",
+          "mahallesinde"
+        ]
       },
       {
         "name": "Mevkii",
         "type": "text",
-        "description": "yerel bölge adı, mevki bilgisi, taşınmazın bilinen konumu, yer tarifi"
+        "description": "yerel bölge adı, mevki bilgisi, taşınmazın bilinen konumu, yer tarifi, parsel çevresi",
+        "hints": [
+          "mevkii",
+          "mevki",
+          "bolge",
+          "konum",
+          "yer"
+        ],
+        "phrases": [
+          "mevki",
+          "mevkii",
+          "yer tarifi",
+          "konum bilgisi"
+        ]
       },
       {
         "name": "Ada",
@@ -632,6 +1005,39 @@
         "type": "text",
         "description": "taşınmaz geometrisi WKT, harita koordinatları, parsel sınırları, geometri verisi, poligon bilgisi, CBS geometri"
       }
+    ],
+    "hints": [
+      "tapu",
+      "tasinmaz",
+      "ada",
+      "parsel",
+      "pafta",
+      "kat",
+      "bbno",
+      "geometri",
+      "il",
+      "ilce",
+      "sehir",
+      "adres",
+      "konum"
+    ],
+    "phrases": [
+      "tapu",
+      "tasinmaz",
+      "arsa",
+      "gayrimenkul",
+      "ada",
+      "parsel",
+      "pafta",
+      "mevkii",
+      "mahalle",
+      "il ilce",
+      "hangi ilde",
+      "hangi ilcede",
+      "sehirde",
+      "adres",
+      "konum",
+      "bulundugu yer"
     ]
   },
   "VarlikKullanicilar": {
@@ -645,7 +1051,20 @@
       {
         "name": "AdSoyad",
         "type": "text",
-        "description": "kullanıcı personel ismi, isim soyisim, ahmet, gül, adı ahmet olanlar"
+        "description": "kullanıcı personel ismi, isim soyisim, ahmet, gül, adı ahmet olanlar",
+        "hints": [
+          "isim",
+          "ad",
+          "soyad",
+          "kisi"
+        ],
+        "phrases": [
+          "ismi",
+          "isminde",
+          "ad soyad",
+          "adi soyadi",
+          "kisi"
+        ]
       },
       {
         "name": "BabaAdi",
@@ -682,6 +1101,27 @@
         "type": "timestamptz",
         "description": "doğum tarihi günü, doğum günü, ne zaman doğdu, yaş hesabı"
       }
+    ],
+    "hints": [
+      "kullanici",
+      "adsoyad",
+      "tc",
+      "telefon",
+      "dogum",
+      "kisi",
+      "isim",
+      "sahis"
+    ],
+    "phrases": [
+      "kullanici",
+      "devir",
+      "ad soyad",
+      "tc",
+      "telefon",
+      "ismi",
+      "isminde",
+      "kisi",
+      "sahis"
     ]
   },
   "Varliklar": {
@@ -701,12 +1141,46 @@
         "name": "AlttipAdi",
         "type": "text",
         "description": "varlık alt türü, detay sınıf, konut, ticari, otomobil, kamyon, bilgisayar, alt kategori"
+      },
+      {
+        "name": "Durum",
+        "type": "int",
+        "description": "kayıt durumu, aktif pasif, 1 aktif 0 pasif, sistemdeki varlık statüsü"
+      },
+      {
+        "name": "DurumAciklama",
+        "type": "text",
+        "description": "durum açıklaması, not, iptal gerekçesi, pasif sebebi, serbest açıklama alanı"
+      },
+      {
+        "name": "EklemeTarihi",
+        "type": "timestamptz",
+        "description": "sisteme ekleme tarihi, kayıt oluşturulma, ilk yükleme zamanı, oluşturulma günü"
       }
+    ],
+    "hints": [
+      "varlik",
+      "envanter",
+      "kod",
+      "tip",
+      "alttip"
+    ],
+    "phrases": [
+      "varlik",
+      "asset",
+      "envanter",
+      "tip",
+      "alt tip"
     ]
   },
   "Vergiler": {
     "description": "Vergiler tablosu devlete ödenen 'NAKİT ÖDEMELER', 'TAHSİLATLAR' ve 'BORÇ' takibidir. İçerik: Vergi ödemesi, tahsilat makbuzu, vadesi geçmiş borç, ödenen tutar, MTV, Emlak Vergisi ödemesi, ÇTV, stopaj, damga vergisi, gecikme zammı.",
     "columns": [
+      {
+        "name": "Belge",
+        "type": "text",
+        "description": "vergi belge numarası, makbuz no, tahsilat evrakı, beyanname referansı, belge yok"
+      },
       {
         "name": "VergiTipiAd",
         "type": "text",
@@ -715,17 +1189,32 @@
       {
         "name": "VergiTarihi",
         "type": "timestamptz",
-        "description": "vergi ödeme günü, ne zaman ödendi, geçmiş ödeme tarihi, vergi tarihi 2024"
+        "description": "vergi ödeme günü, ne zaman ödendi, geçmiş ödeme tarihi, vergi tarihi 2024",
+        "hints": [
+          "vergi",
+          "tarih",
+          "odeme_tarihi"
+        ]
       },
       {
         "name": "SonrakiVergiTarihi",
         "type": "timestamptz",
-        "description": "gelecek vergi günü, sonraki ödeme tarihi, vadesi bugün, sonraki ödeme tarihi geçen"
+        "description": "gelecek vergi günü, sonraki ödeme tarihi, vadesi bugün, sonraki ödeme tarihi geçen",
+        "hints": [
+          "sonraki",
+          "vergi",
+          "tarih"
+        ]
       },
       {
         "name": "Kurum",
         "type": "text",
-        "description": "vergi dairesi ismi, belediye adı, tahsilat kurumu"
+        "description": "vergi dairesi ismi, belediye adı, tahsilat kurumu",
+        "hints": [
+          "vergi",
+          "kurum",
+          "belediye"
+        ]
       },
       {
         "name": "TutarTL",
@@ -742,6 +1231,22 @@
         "type": "float",
         "description": "euro vergi tutarı rakamı, EUR ödeme, euro hesabı, euro vergi borçları"
       }
+    ],
+    "hints": [
+      "vergi",
+      "kurum",
+      "tahsilat",
+      "beyan",
+      "vergi_tarihi"
+    ],
+    "phrases": [
+      "vergi",
+      "belediye",
+      "maliye",
+      "mtv",
+      "ctv",
+      "stopaj",
+      "tahsilat"
     ]
   },
   "Yapilar": {
@@ -845,12 +1350,37 @@
       {
         "name": "Mahalle",
         "type": "text",
-        "description": "yapı mahallesi ismi, bina mahallesi"
+        "description": "yapı mahallesi ismi, bina mahallesi, adres semti, yerleşim birimi",
+        "hints": [
+          "mahalle",
+          "mahallesi",
+          "semt",
+          "adres",
+          "konum"
+        ],
+        "phrases": [
+          "mahalle adi",
+          "mahallede",
+          "yapi mahallesi",
+          "adres"
+        ]
       },
       {
         "name": "Cadde",
         "type": "text",
-        "description": "cadde sokak adresi ismi"
+        "description": "cadde sokak adresi ismi, bulvar, numarataj yolu",
+        "hints": [
+          "cadde",
+          "sokak",
+          "adres",
+          "bulvar"
+        ],
+        "phrases": [
+          "cadde adi",
+          "caddesi",
+          "sokak adi",
+          "sokaginda"
+        ]
       },
       {
         "name": "DisKapiNo",
@@ -927,6 +1457,38 @@
         "type": "timestamptz",
         "description": "mimari proje tarihi günü, çizim tarihi"
       }
+    ],
+    "hints": [
+      "yapi",
+      "oda",
+      "salon",
+      "mutfak",
+      "banyo",
+      "balkon",
+      "iskan",
+      "kullanim",
+      "sekli",
+      "cephe",
+      "bina"
+    ],
+    "phrases": [
+      "yapi",
+      "oda",
+      "salon",
+      "banyo",
+      "mutfak",
+      "balkon",
+      "metrekare",
+      "kat",
+      "kullanim sekli",
+      "kullanim turu",
+      "yasal kullanim",
+      "mevcut kullanim",
+      "kullanim alani",
+      "kat sayisi",
+      "toplam kat sayisi",
+      "bina adi",
+      "bina ruhsat"
     ]
   }
 }

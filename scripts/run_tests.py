@@ -162,6 +162,11 @@ def _print_result(query: str, top_k_tables: int = 3, top_k_cols: int = 5) -> Non
         f"Mode        : {r.table_mode}  "
         f"(margin={r.margin:.4f}, selected={', '.join(r.selected_tables) or '-'})"
     )
+    sel_cols = [f"{c.table}.{c.column}" for c in r.selected_columns]
+    print(
+        f"Col mode    : {r.column_mode}  "
+        f"(cmargin={r.column_margin:.4f}, selected={', '.join(sel_cols) or '-'})"
+    )
 
     # ADIM 5: TOP TABLOLAR blok'u
     # --------------------------------------------------------------------

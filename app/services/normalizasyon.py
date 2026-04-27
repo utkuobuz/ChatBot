@@ -21,6 +21,7 @@ import unicodedata
 from difflib import get_close_matches
 from typing import Dict, List
 
+from app.services.geo_tr import load_il_ilce_tokens
 from app.services.retrieval import load_schema_terms
 
 
@@ -29,7 +30,6 @@ TYPO_MAP = {
     "sorcagi": "soracagi",
     "uollanacak": "yollanacak",
     "baklasaylim": "baslayalim",
-    "swager": "swagger",
     "tarihii": "tarihi",
     "vergii": "vergi",
     "bakumi": "bakimi",
@@ -94,6 +94,7 @@ def _split_compound_token(token: str) -> List[str]:
     known_terms = {
         *STATIC_KNOWN_TERMS,
         *load_schema_terms(),
+        *load_il_ilce_tokens(),
         *TYPO_MAP.keys(),
         *TYPO_MAP.values(),
         *DOMAIN_MAP.keys(),
@@ -145,7 +146,7 @@ def _split_compound_tokens(text: str) -> str:
 
 
 def _fuzzy_fix_token(token: str) -> str:
-    known_terms = STATIC_KNOWN_TERMS | load_schema_terms()
+    known_terms = STATIC_KNOWN_TERMS | load_schema_terms() | load_il_ilce_tokens()
     if len(token) < 4 or token in known_terms or token.isdigit():
         return token
     match = get_close_matches(token, list(known_terms), n=1, cutoff=0.84)

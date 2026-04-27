@@ -46,6 +46,9 @@ class NormalizeAndEmbedResponse(BaseModel):
       table_mode        : margin gate karari
       margin            : top-1 ile top-2 skor farki
       selected_tables   : kolon secimine giren tablolar (gate sonucu)
+      column_mode       : kolon margin gate (tek net kolon vs iki kolon yakin)
+      column_margin     : top-1 ve top-2 kolon skor farki (ham siralama, kota oncesi)
+      selected_columns  : gate'in sectigi 1 veya 2 (table, column, ...) kaydi
     """
 
     original_query: str
@@ -58,3 +61,12 @@ class NormalizeAndEmbedResponse(BaseModel):
     table_mode: str = Field("single-table", description="'single-table' veya 'multi-table'")
     margin: float = Field(0.0, description="Top-1 ve Top-2 tablo skor farki")
     selected_tables: List[str] = Field(default_factory=list, description="Kolon secimine giren tablolar")
+    column_mode: str = Field("single-column", description="'single-column' veya 'multi-column'")
+    column_margin: float = Field(
+        0.0,
+        description="Top-1 ve Top-2 kolon skor farki (quota oncesi); tek-kolon semasinda anlamsiz",
+    )
+    selected_columns: List[ScoredColumn] = Field(
+        default_factory=list,
+        description="Kolon gate: birincil kolon(lar), skor siralamasina gore",
+    )

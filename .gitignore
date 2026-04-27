@@ -48,6 +48,9 @@ desktop.ini
 # Fine-tune cikti dosyalari (yeniden uretilebilir)
 data/nl2sql_finetune.jsonl
 
+# Eval tam rapor (evaluate.py --output-json; yeniden uretilir)
+data/column_10k_eval_full.json
+
 # Raporlar (opsiyonel; commit edilmek istenirse bu satir kaldirilabilir)
 # data/eval_report.json
 
