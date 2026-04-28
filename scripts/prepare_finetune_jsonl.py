@@ -37,13 +37,35 @@ def extract_targets_from_sql(sql_query: str) -> List[Dict[str, str]]:
     return targets
 
 
+def clean_target_value(value: str) -> str:
+    if not isinstance(value, str):
+        value = str(value)
+    # Ornek: "Trampa (Takas)" -> "Trampa"
+    value = re.sub(r"\([^)]*\)", "", value)
+    value = re.sub(r"\s+", " ", value).strip()
+    return value
+
+
+def clean_targets(targets: List[Dict]) -> List[Dict]:
+    cleaned: List[Dict] = []
+    for t in targets:
+        if not isinstance(t, dict):
+            continue
+        item = dict(t)
+        if "value" in item:
+            item["value"] = clean_target_value(item["value"])
+        cleaned.append(item)
+    return cleaned
+
+
 def row_from_targets(question: str, targets: List[Dict], allow_empty_targets: bool = False) -> Dict[str, str]:
     if not question or not isinstance(targets, list):
         return {}
     if not targets and not allow_empty_targets:
         return {}
 
-    target_text = json.dumps(targets, ensure_ascii=False, separators=(",", ":"))
+    cleaned_targets = clean_targets(targets)
+    target_text = json.dumps(cleaned_targets, ensure_ascii=False, separators=(",", ":"))
     return {
         "messages": [
             {

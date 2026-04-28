@@ -21,6 +21,10 @@ def clean_question(text: str) -> str:
     q = q.replace("\u00a0", " ")
     q = re.sub(r"\s+", " ", q)
 
+    # Kullanici istegi: sorularda parantezli hicbir yapi kalmasin.
+    # Ornek: "(sigorta)", "(>=)", "(dolu olan)", "(bitistarihi <= 2028)".
+    q = re.sub(r"\([^)]*\)", "", q)
+
     # tekrar eden noktalama / soru isaretlerini sadeleştir
     q = re.sub(r"[?]{2,}", "?", q)
     q = re.sub(r"[!]{2,}", "!", q)
@@ -39,6 +43,7 @@ def clean_question(text: str) -> str:
     # temel spacing temizligi
     q = re.sub(r"\s+([,.;:!?])", r"\1", q)
     q = re.sub(r"([,.;:!?])([^\s])", r"\1 \2", q)
+    q = re.sub(r"\(\s*\)", "", q)
     q = re.sub(r"\s+", " ", q).strip()
     return q
 
