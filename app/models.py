@@ -105,6 +105,10 @@ class QASetResponse(BaseModel):
     query: str
     normalized_query: str
     targets: List[FilterTarget]
+    top_tables: List[ScoredTable] = Field(
+        default_factory=list,
+        description="Retrieval skoruna gore ilk tablolar (varsayilan: top 3)",
+    )
 
 
 class QAGetResponse(QASetResponse):
