@@ -33,6 +33,7 @@ from urllib import error, request
 
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
 
+from app.services.geo_tr import load_il_ilce_tokens, token_variants_for_geo_match
 from app.services.normalizasyon import normalize_query
 from app.services.retrieval import score_tables
 from app.services.sorgu_hatti import run_query_pipeline
@@ -512,6 +513,36 @@ def _augment_filters_from_query(
         return None
 
     candidates: List[Dict[str, str]] = []
+
+    def _find_geo_tokens() -> List[str]:
+        geo = load_il_ilce_tokens()
+        if not geo:
+            return []
+        found: List[str] = []
+        for tok in q.split():
+            variants = token_variants_for_geo_match(tok)
+            for v in variants:
+                if v in geo:
+                    found.append(v)
+                    break
+        # stable dedup
+        out_geo: List[str] = []
+        seen_geo = set()
+        for x in found:
+            if x in seen_geo:
+                continue
+            seen_geo.add(x)
+            out_geo.append(x)
+        return out_geo
+
+    def _append_candidate(keyword: str, value: str) -> None:
+        hit = _find_column_by_keyword(keyword)
+        if not hit:
+            return
+        t, c, ctype = hit
+        candidates.append(
+            {"table": t, "column": c, "type": ctype, "operator": "=", "value": value}
+        )
     m_ilce = re.search(r"([a-zcğıöşü]+)\s+ilce", q, flags=re.IGNORECASE)
     if m_ilce:
         hit = _find_column_by_keyword("ilce")
@@ -538,6 +569,23 @@ def _augment_filters_from_query(
             candidates.append(
                 {"table": t, "column": c, "type": ctype, "operator": "=", "value": m_parsel.group(1)}
             )
+
+    # Il / ilce adlari: normalize_query + geo token seti ile yakala
+    geo_tokens = _find_geo_tokens()
+    if geo_tokens:
+        # Cankaya ilcesi => Ilce
+        if re.search(r"\bilce(si|de|den|ye)?\b", q):
+            _append_candidate("ilce", geo_tokens[0].capitalize())
+        # Ankara ili => Il
+        if re.search(r"\bil(i|de|den|e)?\b", q):
+            _append_candidate("il", geo_tokens[0].capitalize())
+
+    # Plaka ve ruhsat tarihi gibi alanlar icin acik fallback
+    m_plaka = re.search(r"\b(\d{2}\s*[a-z]{1,3}\s*\d{2,4})\b", q, flags=re.IGNORECASE)
+    if m_plaka and "plaka" in q:
+        _append_candidate("plaka", m_plaka.group(1).upper().replace("  ", " ").strip())
+    if "ruhsat" in q and "tarih" in q:
+        _append_candidate("ruhsat", "tarih")
 
     merged = _coerce_filters_to_schema(out + candidates, schema_map)
     return merged
