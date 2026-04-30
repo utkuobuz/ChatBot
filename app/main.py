@@ -13,16 +13,25 @@ bir Python fonksiyonu. scripts/ icindeki CLI araclar bunu uvicorn'suz,
 dogrudan import edip cagiriyor (daha hizli ve daha az bagimlilik).
 """
 
-from fastapi import Body, FastAPI
+from fastapi import Body, FastAPI, HTTPException
 from typing import Dict
 import os
+from uuid import uuid4
 
 from dotenv import load_dotenv
 import uvicorn
 
-from app.models import NormalizeAndEmbedResponse, NormalizeRequest
+from app.models import (
+    NormalizeAndEmbedResponse,
+    NormalizeRequest,
+    QAGetResponse,
+    QASetRequest,
+    QASetResponse,
+)
+from app.services.normalizasyon import normalize_query
 from app.services.sorgu_hatti import run_query_pipeline
 from app.services.retrieval import warm_schema_index
+from scripts.sql_pipeline import _generate_filters
 
 load_dotenv()
 
@@ -35,6 +44,8 @@ app = FastAPI(
     ),
     version="1.0.0",
 )
+
+_QA_STORE: Dict[str, QASetResponse] = {}
 
 
 @app.on_event("startup")
@@ -126,6 +137,63 @@ def normalize_and_embed(
     Detay icin: app.services.sorgu_hatti.run_query_pipeline.
     """
     return run_query_pipeline(payload.query)
+
+
+@app.post(
+    "/qa/set",
+    response_model=QASetResponse,
+    tags=["qa"],
+    summary="Soru set et ve targets cikar",
+    description=(
+        "Soru metnini normalize eder, secilen kaynakla (varsayilan: llm) filter "
+        "targets listesi uretir ve bir ID ile saklar. Prompt kurallari: "
+        "scripts/sql_pipeline.py icindeki _ollama_prompt fonksiyonunda."
+    ),
+)
+def qa_set(
+    payload: QASetRequest = Body(
+        ...,
+        examples={
+            "ornek_1": {
+                "summary": "Ilce + ada + parsel",
+                "value": {
+                    "query": "cankaya ilcesindeki 100 ada 15 parseldeki varliklarim",
+                    "source": "llm",
+                    "debug": False,
+                },
+            }
+        },
+    )
+) -> QASetResponse:
+    src = payload.source.strip().lower()
+    if src not in {"llm", "mock", "retrieval"}:
+        raise HTTPException(status_code=400, detail="source: llm | mock | retrieval olmalı")
+
+    normalized = normalize_query(payload.query)
+    targets = _generate_filters(normalized, source=src, debug=payload.debug)
+
+    rec_id = str(uuid4())
+    response = QASetResponse(
+        id=rec_id,
+        query=payload.query,
+        normalized_query=normalized,
+        targets=targets,
+    )
+    _QA_STORE[rec_id] = response
+    return response
+
+
+@app.get(
+    "/qa/get/{item_id}",
+    response_model=QAGetResponse,
+    tags=["qa"],
+    summary="SET edilmis soru-cevabi getir",
+)
+def qa_get(item_id: str) -> QAGetResponse:
+    item = _QA_STORE.get(item_id)
+    if not item:
+        raise HTTPException(status_code=404, detail="Kayıt bulunamadı")
+    return QAGetResponse(**item.model_dump())
 
 
 if __name__ == "__main__":

@@ -70,3 +70,42 @@ class NormalizeAndEmbedResponse(BaseModel):
         default_factory=list,
         description="Kolon gate: birincil kolon(lar), skor siralamasina gore",
     )
+
+
+class FilterTarget(BaseModel):
+    """Soru icinden cikarilan tek filter hedefi."""
+
+    table: str
+    column: str
+    operator: str
+    value: str
+    type: str = ""
+
+
+class QASetRequest(BaseModel):
+    """Swagger'dan soru set etmek icin istek modeli."""
+
+    query: str = Field(..., min_length=1, description="Kullanici sorusu")
+    source: str = Field(
+        default="llm",
+        description="Filter uretim kaynagi: llm | mock | retrieval",
+    )
+    debug: bool = Field(
+        default=False,
+        description="LLM debug loglarini ac (olasi ham parse bilgisi)",
+    )
+
+
+class QASetResponse(BaseModel):
+    """SET sonrasi donus modeli."""
+
+    id: str
+    query: str
+    normalized_query: str
+    targets: List[FilterTarget]
+
+
+class QAGetResponse(QASetResponse):
+    """GET ile kayitli soru-cevap donus modeli."""
+
+    pass

@@ -229,6 +229,7 @@ JSON semasi:
 
 Kurallar:
 - Soru birden fazla kosul iceriyorsa birden fazla filter uret.
+- Sorgudaki tum baglacli kosullari kapsa (ve, ile, hem, ayrica, haricinde, olmayan).
 - type ile uyumlu operator sec.
 - text icin tercihen LIKE kullan.
 - tarih icin tercihen BETWEEN kullan.
@@ -241,6 +242,26 @@ Schema:
 
 Sorgu: {query}
 """
+
+
+def _estimate_min_filter_count(query: str) -> int:
+    """
+    Sorgudaki baglac/operator ipuclarindan minimum beklenen filter sayisini
+    tahmin eder. Asla kesin degil; yalnizca tek-filter'e cok erken dusmeyi
+    engellemek icin kullanilir.
+    """
+    q = query.lower()
+    # Baglaclar artikca beklenen kosul sayisi da artar.
+    conjunction_hits = len(
+        re.findall(r"\b(ve|ile|hem|ayrica|haricinde|haric|olmayan|olmayanlari)\b", q)
+    )
+    # Operator benzeri ifadeler de ayri kosul sinyali.
+    op_hits = len(
+        re.findall(r"(>=|<=|!=|=|>|<|\blike\b|\bin\b|\bbetween\b)", q)
+    )
+    # Yukaridan asagi cok agresif olmasin.
+    score = 1 + min(conjunction_hits, 3) + min(op_hits, 2)
+    return max(1, min(score, 4))
 
 
 def _try_parse_json_value(text: str) -> Optional[object]:
@@ -470,22 +491,77 @@ def _coerce_filters_to_schema(
     return out
 
 
+def _augment_filters_from_query(
+    query: str,
+    schema_map: Dict[str, Dict[str, str]],
+    existing: List[Dict[str, str]],
+) -> List[Dict[str, str]]:
+    """
+    LLM tek filter'da kalirsa, sorudaki acik anahtar desenlerden
+    (ilce/ada/parsel) ek target cikarmayi dener.
+    """
+    out = list(existing)
+    # Il/ilce ve diger kaliplar icin normalize sorgu kullan.
+    q = normalize_query(query).lower()
+
+    def _find_column_by_keyword(keyword: str) -> Optional[Tuple[str, str, str]]:
+        for table, cols in schema_map.items():
+            for col, ctype in cols.items():
+                if keyword in col.lower():
+                    return table, col, ctype
+        return None
+
+    candidates: List[Dict[str, str]] = []
+    m_ilce = re.search(r"([a-zcğıöşü]+)\s+ilce", q, flags=re.IGNORECASE)
+    if m_ilce:
+        hit = _find_column_by_keyword("ilce")
+        if hit:
+            t, c, ctype = hit
+            candidates.append(
+                {"table": t, "column": c, "type": ctype, "operator": "=", "value": m_ilce.group(1).capitalize()}
+            )
+
+    m_ada = re.search(r"(\d+)\s*ada", q, flags=re.IGNORECASE)
+    if m_ada:
+        hit = _find_column_by_keyword("ada")
+        if hit:
+            t, c, ctype = hit
+            candidates.append(
+                {"table": t, "column": c, "type": ctype, "operator": "=", "value": m_ada.group(1)}
+            )
+
+    m_parsel = re.search(r"(\d+)\s*parsel", q, flags=re.IGNORECASE)
+    if m_parsel:
+        hit = _find_column_by_keyword("parsel")
+        if hit:
+            t, c, ctype = hit
+            candidates.append(
+                {"table": t, "column": c, "type": ctype, "operator": "=", "value": m_parsel.group(1)}
+            )
+
+    merged = _coerce_filters_to_schema(out + candidates, schema_map)
+    return merged
+
+
 def llm_filters_generate(
     query: str, use_mock: bool = False, debug: bool = False
 ) -> List[Dict[str, str]]:
     schema_map = _load_schema_map()
+    normalized_query = normalize_query(query)
     if use_mock:
-        one = _coerce_filter_to_schema(mock_llm_filter_generate(query), schema_map)
+        one = _coerce_filter_to_schema(mock_llm_filter_generate(normalized_query), schema_map)
         return [one] if one else []
 
-    max_top_k_tables = 4
+    max_top_k_tables = 6
+    min_expected = _estimate_min_filter_count(normalized_query)
+    best_so_far: List[Dict[str, str]] = []
     for attempt in range(OLLAMA_NUM_RETRIES + 1):
         allowed_schema_map = _candidate_schema_map(
-            query, schema_map, top_k_tables=min(1 + attempt, max_top_k_tables)
+            normalized_query, schema_map, top_k_tables=min(1 + attempt, max_top_k_tables)
         )
         payload = {
             "model": OLLAMA_MODEL,
-            "prompt": _ollama_prompt(query, allowed_schema_map),
+            "prompt": _ollama_prompt(normalized_query, allowed_schema_map),
             "stream": False,
             "format": "json",
             "options": {
@@ -535,9 +611,17 @@ def llm_filters_generate(
         if debug:
             print(f"[DEBUG] parsed={cleaned_list}")
             print(f"[DEBUG] coerced={coerced}")
-        return coerced
+            print(f"[DEBUG] min_expected={min_expected} attempt={attempt}")
+            print(f"[DEBUG] normalized_query={normalized_query}")
+        if len(coerced) > len(best_so_far):
+            best_so_far = coerced
+        # Beklenen minimum kosul yakalandiysa erken don.
+        if len(coerced) >= min_expected:
+            return coerced
 
-    return []
+    if len(best_so_far) < min_expected:
+        best_so_far = _augment_filters_from_query(normalized_query, schema_map, best_so_far)
+    return best_so_far
 
 
 def llm_filter_generate(
