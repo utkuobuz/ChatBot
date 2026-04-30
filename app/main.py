@@ -55,7 +55,7 @@ _QA_STORE: Dict[str, QASetResponse] = {}
 
 def _enrich_targets_with_scores(
     normalized_query: str, targets: List[dict]
-) -> tuple[List[dict], List[dict]]:
+) -> tuple[List[dict], List[dict], List[dict]]:
     """
     QA targets listesine table_score + column_score alanlarini ekler.
     Skorlar retrieval katmanindan alinip target table/column ile eslestirilir.
@@ -77,6 +77,15 @@ def _enrich_targets_with_scores(
     top_tables = [
         {"name": str(x["name"]), "score": float(x["score"])} for x in table_scored[:3]
     ]
+    top_columns = [
+        {
+            "table": str(x["table"]),
+            "column": str(x["column"]),
+            "type": str(x["type"]),
+            "score": float(x["score"]),
+        }
+        for x in column_scored[:5]
+    ]
 
     table_score_map = {str(x["name"]): float(x["score"]) for x in table_scored}
     column_score_map = {
@@ -91,7 +100,7 @@ def _enrich_targets_with_scores(
         rec["table_score"] = table_score_map.get(table_name, 0.0)
         rec["column_score"] = column_score_map.get((table_name, column_name), 0.0)
         out.append(rec)
-    return out, top_tables
+    return out, top_tables, top_columns
 
 
 @app.on_event("startup")
@@ -217,7 +226,7 @@ def qa_set(
 
     normalized = normalize_query(payload.query)
     targets = _generate_filters(normalized, source=src, debug=payload.debug)
-    targets, top_tables = _enrich_targets_with_scores(normalized, targets)
+    targets, top_tables, top_columns = _enrich_targets_with_scores(normalized, targets)
 
     rec_id = str(uuid4())
     response = QASetResponse(
@@ -226,6 +235,7 @@ def qa_set(
         normalized_query=normalized,
         targets=targets,
         top_tables=top_tables,
+        top_columns=top_columns,
     )
     _QA_STORE[rec_id] = response
     return response

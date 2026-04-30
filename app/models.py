@@ -109,6 +109,10 @@ class QASetResponse(BaseModel):
         default_factory=list,
         description="Retrieval skoruna gore ilk tablolar (varsayilan: top 3)",
     )
+    top_columns: List[ScoredColumn] = Field(
+        default_factory=list,
+        description="Retrieval skoruna gore ilk kolonlar (varsayilan: top 5)",
+    )
 
 
 class QAGetResponse(QASetResponse):
