@@ -14,7 +14,7 @@ dogrudan import edip cagiriyor (daha hizli ve daha az bagimlilik).
 """
 
 from fastapi import Body, FastAPI, HTTPException
-from typing import Dict
+from typing import Dict, List
 import os
 from uuid import uuid4
 
@@ -30,7 +30,12 @@ from app.models import (
 )
 from app.services.normalizasyon import normalize_query
 from app.services.sorgu_hatti import run_query_pipeline
-from app.services.retrieval import warm_schema_index
+from app.services.retrieval import (
+    load_schema_index,
+    score_columns,
+    score_tables,
+    warm_schema_index,
+)
 from scripts.sql_pipeline import _generate_filters
 
 load_dotenv()
@@ -46,6 +51,47 @@ app = FastAPI(
 )
 
 _QA_STORE: Dict[str, QASetResponse] = {}
+
+
+def _enrich_targets_with_scores(
+    normalized_query: str, targets: List[dict]
+) -> List[dict]:
+    """
+    QA targets listesine table_score + column_score alanlarini ekler.
+    Skorlar retrieval katmanindan alinip target table/column ile eslestirilir.
+    """
+    if not targets:
+        return []
+
+    idx = load_schema_index()
+    all_table_count = max(1, len(idx.get("tables", [])))
+    all_column_count = max(1, len(idx.get("columns", [])))
+
+    table_scored, top_table_names, top_table_name = score_tables(
+        normalized_query=normalized_query,
+        top_k_tables=all_table_count,
+    )
+    column_scored = score_columns(
+        normalized_query=normalized_query,
+        top_k_columns=all_column_count,
+        top_table_names=top_table_names,
+        top_table_name=top_table_name,
+    )
+
+    table_score_map = {str(x["name"]): float(x["score"]) for x in table_scored}
+    column_score_map = {
+        (str(x["table"]), str(x["column"])): float(x["score"]) for x in column_scored
+    }
+
+    out: List[dict] = []
+    for t in targets:
+        rec = dict(t)
+        table_name = str(rec.get("table", ""))
+        column_name = str(rec.get("column", ""))
+        rec["table_score"] = table_score_map.get(table_name, 0.0)
+        rec["column_score"] = column_score_map.get((table_name, column_name), 0.0)
+        out.append(rec)
+    return out
 
 
 @app.on_event("startup")
@@ -171,6 +217,7 @@ def qa_set(
 
     normalized = normalize_query(payload.query)
     targets = _generate_filters(normalized, source=src, debug=payload.debug)
+    targets = _enrich_targets_with_scores(normalized, targets)
 
     rec_id = str(uuid4())
     response = QASetResponse(

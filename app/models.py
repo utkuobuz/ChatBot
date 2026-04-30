@@ -80,6 +80,8 @@ class FilterTarget(BaseModel):
     operator: str
     value: str
     type: str = ""
+    table_score: float = 0.0
+    column_score: float = 0.0
 
 
 class QASetRequest(BaseModel):
