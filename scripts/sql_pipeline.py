@@ -213,20 +213,22 @@ OLLAMA_NUM_PREDICT = int(os.getenv("OLLAMA_NUM_PREDICT", "128"))
 
 
 def _ollama_prompt(query: str, schema_map: Dict[str, Dict[str, str]]) -> str:
-    return f"""Sen bir NL2SQL ara katmaninda structured filter ureten asistansin.
+    return f"""Sen bir NL2SQL ara katmaninda structured filter listesi ureten asistansin.
 Sadece gecerli JSON dondur. Aciklama ekleme.
 
 JSON semasi:
-{{
-  "table": "string",
-  "column": "string",
-  "type": "text|float|int|timestamptz|date",
-  "operator": "string",
-  "value": "string"
-}}
+[
+  {{
+    "table": "string",
+    "column": "string",
+    "type": "text|float|int|timestamptz|date",
+    "operator": "string",
+    "value": "string"
+  }}
+]
 
 Kurallar:
-- Sadece tek filter uret.
+- Soru birden fazla kosul iceriyorsa birden fazla filter uret.
 - type ile uyumlu operator sec.
 - text icin tercihen LIKE kullan.
 - tarih icin tercihen BETWEEN kullan.
@@ -241,7 +243,7 @@ Sorgu: {query}
 """
 
 
-def _try_parse_json_object(text: str) -> Optional[dict]:
+def _try_parse_json_value(text: str) -> Optional[object]:
     if not text:
         return None
     cleaned = text.strip().replace("```json", "").replace("```", "").strip()
@@ -249,6 +251,14 @@ def _try_parse_json_object(text: str) -> Optional[dict]:
         return json.loads(cleaned)
     except json.JSONDecodeError:
         pass
+    # Once array dene
+    a_start, a_end = cleaned.find("["), cleaned.rfind("]")
+    if a_start != -1 and a_end != -1 and a_end > a_start:
+        try:
+            return json.loads(cleaned[a_start : a_end + 1])
+        except json.JSONDecodeError:
+            pass
+    # Sonra object dene
     start, end = cleaned.find("{"), cleaned.rfind("}")
     if start == -1 or end == -1 or end <= start:
         return None
@@ -434,12 +444,39 @@ def mock_llm_filter_generate(query: str) -> Dict[str, str]:
     return mocked.get(query, {})
 
 
-def llm_filter_generate(
+def _coerce_filters_to_schema(
+    raw_filters: List[Dict[str, str]],
+    schema_map: Dict[str, Dict[str, str]],
+    allowed_schema_map: Optional[Dict[str, Dict[str, str]]] = None,
+) -> List[Dict[str, str]]:
+    out: List[Dict[str, str]] = []
+    seen = set()
+    for f in raw_filters:
+        coerced = _coerce_filter_to_schema(
+            f, schema_map, allowed_schema_map=allowed_schema_map
+        )
+        if not coerced:
+            continue
+        key = (
+            coerced["table"],
+            coerced["column"],
+            coerced["operator"],
+            coerced["value"],
+        )
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(coerced)
+    return out
+
+
+def llm_filters_generate(
     query: str, use_mock: bool = False, debug: bool = False
-) -> Dict[str, str]:
+) -> List[Dict[str, str]]:
     schema_map = _load_schema_map()
     if use_mock:
-        return _coerce_filter_to_schema(mock_llm_filter_generate(query), schema_map)
+        one = _coerce_filter_to_schema(mock_llm_filter_generate(query), schema_map)
+        return [one] if one else []
 
     max_top_k_tables = 4
     for attempt in range(OLLAMA_NUM_RETRIES + 1):
@@ -470,29 +507,45 @@ def llm_filter_generate(
             continue
 
         raw_response = body.get("response", "")
-        result = _try_parse_json_object(raw_response)
+        result = _try_parse_json_value(raw_response)
         if debug and result is None:
             print(f"[DEBUG] raw_response={raw_response[:600]!r}")
             print(f"[DEBUG] allowed_tables={list(allowed_schema_map.keys())}")
-        if not isinstance(result, dict):
+        if isinstance(result, dict):
+            raw_list = [result]
+        elif isinstance(result, list):
+            raw_list = [x for x in result if isinstance(x, dict)]
+        else:
             continue
 
-        cleaned = {
-            "table": str(result.get("table", "")),
-            "column": str(result.get("column", "")),
-            "type": str(result.get("type", "")),
-            "operator": str(result.get("operator", "")),
-            "value": str(result.get("value", "")),
-        }
-        coerced = _coerce_filter_to_schema(
-            cleaned, schema_map, allowed_schema_map=allowed_schema_map
+        cleaned_list: List[Dict[str, str]] = []
+        for item in raw_list:
+            cleaned_list.append(
+                {
+                    "table": str(item.get("table", "")),
+                    "column": str(item.get("column", "")),
+                    "type": str(item.get("type", "")),
+                    "operator": str(item.get("operator", "")),
+                    "value": str(item.get("value", "")),
+                }
+            )
+        coerced = _coerce_filters_to_schema(
+            cleaned_list, schema_map, allowed_schema_map=allowed_schema_map
         )
         if debug:
-            print(f"[DEBUG] parsed={cleaned}")
+            print(f"[DEBUG] parsed={cleaned_list}")
             print(f"[DEBUG] coerced={coerced}")
         return coerced
 
-    return {}
+    return []
+
+
+def llm_filter_generate(
+    query: str, use_mock: bool = False, debug: bool = False
+) -> Dict[str, str]:
+    # Geriye uyumluluk: eski kod tek filter bekliyorsa ilkini don.
+    filters = llm_filters_generate(query, use_mock=use_mock, debug=debug)
+    return filters[0] if filters else {}
 
 
 # ----------------------------------------------------------------------
@@ -675,14 +728,15 @@ def _source_label(src: str) -> str:
     return {"retrieval": "retrieval", "mock": "mock", "llm": "ollama"}.get(src, src)
 
 
-def _generate_filter(
+def _generate_filters(
     query: str, source: str, debug: bool
-) -> Dict[str, str]:
+) -> List[Dict[str, str]]:
     if source == "retrieval":
-        return retrieval_based_filter_generate(query)
+        one = retrieval_based_filter_generate(query)
+        return [one] if one else []
     if source == "mock":
-        return llm_filter_generate(query, use_mock=True, debug=debug)
-    return llm_filter_generate(query, use_mock=False, debug=debug)
+        return llm_filters_generate(query, use_mock=True, debug=debug)
+    return llm_filters_generate(query, use_mock=False, debug=debug)
 
 
 def run_single_query_demo(
@@ -690,43 +744,57 @@ def run_single_query_demo(
     source: str,
     debug: bool,
     enable_execution_check: bool,
+    output_mode: str,
 ) -> None:
-    fi = _generate_filter(q, source=source, debug=debug)
-    sql = generate_sql(fi)
-    ok, final_sql = validate_and_finalize_sql(
-        sql, filter_info=fi, enable_execution_check=enable_execution_check
-    )
+    filters = _generate_filters(q, source=source, debug=debug)
+    if output_mode == "targets":
+        print(json.dumps(filters, ensure_ascii=False))
+        return
     print(f"- query      : {q}")
-    print(f"  filter     : {fi}")
-    print(f"  sql        : {sql}")
-    print(f"  valid      : {ok}")
-    print(f"  final_sql  : {final_sql}")
+    print(f"  targets    : {filters}")
+    if output_mode in {"sql", "both"}:
+        if len(filters) == 1:
+            fi = filters[0]
+            sql = generate_sql(fi)
+            ok, final_sql = validate_and_finalize_sql(
+                sql, filter_info=fi, enable_execution_check=enable_execution_check
+            )
+            print(f"  sql        : {sql}")
+            print(f"  valid      : {ok}")
+            print(f"  final_sql  : {final_sql}")
+        else:
+            print("  sql        : (atlandi) coklu target icin SQL uretilmedi.")
 
 
 def run_demo(
     source: str,
     debug: bool,
     enable_execution_check: bool,
+    output_mode: str,
     queries: Optional[List[str]] = None,
 ) -> None:
     run_queries = queries if queries else DEFAULT_DEMO_QUERIES
-    print(f"\nSQL PIPELINE DEMO | source={_source_label(source)}")
-    print("-" * 120)
+    if output_mode != "targets":
+        print(f"\nSQL PIPELINE DEMO | source={_source_label(source)}")
+        print("-" * 120)
     for q in run_queries:
         run_single_query_demo(
-            q, source, debug, enable_execution_check
+            q, source, debug, enable_execution_check, output_mode
         )
-        print("-" * 120)
+        if output_mode != "targets":
+            print("-" * 120)
 
 
 def run_interactive(
     source: str,
     debug: bool,
     enable_execution_check: bool,
+    output_mode: str,
 ) -> None:
-    print(f"\nSQL PIPELINE (etkilesim) | source={_source_label(source)}")
-    print("Sorunuzu yazin, Enter ile gonderin. Cikis: exit / quit / q  (veya Ctrl+D)")
-    print("-" * 120)
+    if output_mode != "targets":
+        print(f"\nSQL PIPELINE (etkilesim) | source={_source_label(source)}")
+        print("Sorunuzu yazin, Enter ile gonderin. Cikis: exit / quit / q  (veya Ctrl+D)")
+        print("-" * 120)
     while True:
         try:
             line = input("Soru> ")
@@ -739,8 +807,9 @@ def run_interactive(
         if q.lower() in ("exit", "quit", "q", ":q"):
             print("Cikis.")
             break
-        run_single_query_demo(q, source, debug, enable_execution_check)
-        print("-" * 120)
+        run_single_query_demo(q, source, debug, enable_execution_check, output_mode)
+        if output_mode != "targets":
+            print("-" * 120)
 
 
 if __name__ == "__main__":
@@ -764,6 +833,12 @@ if __name__ == "__main__":
         help="SQLITE_DB_PATH uzerinde execution check calistir",
     )
     parser.add_argument(
+        "--output",
+        choices=["targets", "sql", "both"],
+        default="targets",
+        help="Cikti modu: sadece targets, sadece sql veya ikisi",
+    )
+    parser.add_argument(
         "-q",
         "--query",
         action="append",
@@ -784,11 +859,13 @@ if __name__ == "__main__":
             source=chosen_source,
             debug=args.debug,
             enable_execution_check=args.execution,
+            output_mode=args.output,
         )
     else:
         run_demo(
             source=chosen_source,
             debug=args.debug,
             enable_execution_check=args.execution,
+            output_mode=args.output,
             queries=args.queries,
         )
