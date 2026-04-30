@@ -573,12 +573,24 @@ def _augment_filters_from_query(
     # Il / ilce adlari: normalize_query + geo token seti ile yakala
     geo_tokens = _find_geo_tokens()
     if geo_tokens:
+        geo_value = geo_tokens[0].capitalize()
+        has_ilce_col = _find_column_by_keyword("ilce") is not None
+        has_il_col = _find_column_by_keyword("il") is not None
+        has_ilce_word = re.search(r"\bilce(si|de|den|ye)?\b", q) is not None
+        has_il_word = re.search(r"\bil(i|de|den|e)?\b", q) is not None
         # Cankaya ilcesi => Ilce
-        if re.search(r"\bilce(si|de|den|ye)?\b", q):
-            _append_candidate("ilce", geo_tokens[0].capitalize())
+        if has_ilce_word:
+            _append_candidate("ilce", geo_value)
         # Ankara ili => Il
-        if re.search(r"\bil(i|de|den|e)?\b", q):
-            _append_candidate("il", geo_tokens[0].capitalize())
+        if has_il_word:
+            _append_candidate("il", geo_value)
+        # "cankayadaki" gibi lokatif kullanimlarda ilce/il kelimesi gecmeyebilir.
+        # Bu durumda ilce kolonu varsa onu tercih et; yoksa il kolonuna dus.
+        if not has_ilce_word and not has_il_word:
+            if has_ilce_col:
+                _append_candidate("ilce", geo_value)
+            elif has_il_col:
+                _append_candidate("il", geo_value)
 
     # Plaka ve ruhsat tarihi gibi alanlar icin acik fallback
     m_plaka = re.search(r"\b(\d{2}\s*[a-z]{1,3}\s*\d{2,4})\b", q, flags=re.IGNORECASE)
