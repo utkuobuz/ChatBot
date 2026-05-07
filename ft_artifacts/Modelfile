@@ -1,0 +1,3 @@
+FROM qwen2.5:7b
+ADAPTER /workspace/ft_artifacts/adapter_model.safetensors
+PARAMETER temperature 0

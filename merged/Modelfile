@@ -1,0 +1,2 @@
+FROM /workspace/merged/qwen25_targets_3b_q4km.gguf
+PARAMETER temperature 0
