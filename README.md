@@ -12,8 +12,8 @@ Github'dan indirip calistirmak icin tek seferlik adimlar:
 ### Windows (PowerShell)
 
 ```powershell
-git clone https://github.com/Biriz-Yazilim/Chatbot.git
-cd Chatbot
+git clone https://github.com/busraminal/sqlcoder.git
+cd sqlcoder
 python -m venv .venv
 .venv\Scripts\activate
 pip install --upgrade pip
@@ -25,8 +25,8 @@ python scripts\run_tests.py
 ### macOS / Linux (bash)
 
 ```bash
-git clone https://github.com/Biriz-Yazilim/Chatbot.git
-cd Chatbot
+git clone https://github.com/busraminal/sqlcoder.git
+cd sqlcoder
 python3 -m venv .venv
 source .venv/bin/activate
 pip install --upgrade pip
@@ -34,6 +34,112 @@ pip install -r requirements.txt
 cp .env.example .env
 python scripts/run_tests.py
 ```
+
+---
+
+## 0.1) Sifirdan Kurulum + Ollama (Uctan Uca)
+
+Bu bolum, projeyi ilk kez kuracak kisi icin en pratik akisi verir.
+
+### A) Projeyi indir
+
+```bash
+git clone https://github.com/busraminal/sqlcoder.git
+cd sqlcoder
+```
+
+### B) Python ortami kur
+
+#### Windows (PowerShell)
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install --upgrade pip
+pip install -r requirements.txt
+copy .env.example .env
+```
+
+#### Linux / macOS
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+### C) Ollama kur ve calistir
+
+#### Windows
+
+1. [Ollama indir](https://ollama.com/download)
+2. Kurulumu tamamla.
+3. Yeni terminal ac ve modeli indir:
+
+```powershell
+ollama pull qwen2.5:7b
+```
+
+#### Linux / RunPod
+
+```bash
+curl -fsSL https://ollama.com/install.sh | sh
+ollama pull qwen2.5:7b
+```
+
+### D) Ollama'yi arkada acik tut
+
+Ollama ayri terminalde calismali:
+
+```bash
+ollama serve
+```
+
+Bu terminal acik kalir. Diger komutlari ikinci terminalde calistir.
+
+### E) API'yi baslat
+
+#### Windows (PowerShell)
+
+```powershell
+cd <proje_klasoru>\sqlcoder
+.venv\Scripts\activate
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+#### Linux / RunPod
+
+```bash
+cd /workspace/sqlcoder
+source .venv/bin/activate
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+Swagger: `http://127.0.0.1:8000/docs`
+
+### F) LLM test komutlari
+
+Ayni makinede ayri terminalde (Ollama acikken):
+
+```bash
+cd /workspace/sqlcoder
+source .venv/bin/activate
+python scripts/sql_pipeline.py --source llm --output targets -q "Ankarada bulunan araclarimi getir"
+python scripts/sql_pipeline.py --source llm --output targets -q "muayene tarihi biten araclarimi getir"
+python scripts/sql_pipeline.py --source llm --output targets -q "06dt0790 plakali aracimin tescil tarihini nedir"
+python scripts/sql_pipeline.py --source llm --output targets -q "Bakim tipi yillik bakim olan bakimlari getir"
+```
+
+### G) Sik sorunlar
+
+- `ollama: command not found`:
+  - Ollama kurulu degil veya PATH'e eklenmemis.
+- `No module named uvicorn`:
+  - `.venv` aktif degil veya `pip install -r requirements.txt` calismamis.
+- `No space left on device` (RunPod):
+  - `/root/.cache` ve gecici dosyalari temizleyin, sonra kurulumu tekrar edin.
 
 Bundan sonra terminalde `Soru>` prompt'u acilir; soruyu yazip Enter'a bas.
 
