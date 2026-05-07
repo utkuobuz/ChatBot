@@ -115,6 +115,14 @@
       "phrase": "trafik plakasi il plaka numarasi 34 ankara 06 tescil plakasi",
       "hide_physical_id": true
     },
+    "Ruhsatlar.TescilTarihi": {
+      "phrase": "tescil tarihi ruhsat tescil gunu trafiğe cikis tarihi tescil tarihini nedir plakali arac tescil tarihini ogren",
+      "hide_physical_id": true
+    },
+    "Ruhsatlar.MuayeneGecerlilikTarihi": {
+      "phrase": "muayene gecerlilik tarihi vize bitis tarihi muayenesi gecmis biten araclari gecerlik tarihi",
+      "hide_physical_id": true
+    },
     "Bakimlar.BakimTipiAdi": {
       "phrase": "bakim turu islem adi servis turu yapilan is ne bakimi periyodik ariza",
       "hide_physical_id": true

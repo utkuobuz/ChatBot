@@ -20,6 +20,7 @@ Akis:
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import os
 import re
@@ -33,7 +34,11 @@ from urllib import error, request
 
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
 
-from app.services.geo_tr import load_il_ilce_tokens, token_variants_for_geo_match
+from app.services.geo_tr import (
+    load_il_ilce_name_types,
+    load_il_ilce_tokens,
+    token_variants_for_geo_match,
+)
 from app.services.normalizasyon import normalize_query
 from app.services.retrieval import score_tables
 from app.services.sorgu_hatti import run_query_pipeline
@@ -214,6 +219,7 @@ OLLAMA_NUM_PREDICT = int(os.getenv("OLLAMA_NUM_PREDICT", "128"))
 
 
 def _ollama_prompt(query: str, schema_map: Dict[str, Dict[str, str]]) -> str:
+    today = datetime.date.today().isoformat()  # "YYYY-MM-DD"
     return f"""Sen bir NL2SQL ara katmaninda structured filter listesi ureten asistansin.
 Sadece gecerli JSON dondur. Aciklama ekleme.
 
@@ -234,6 +240,8 @@ Kurallar:
 - type ile uyumlu operator sec.
 - text icin tercihen LIKE kullan.
 - tarih icin tercihen BETWEEN kullan.
+- Baglamsal tarihler icin: BUGUN={today}
+  - "biten / bitmis / gecmis / sona eren" gibi ifadeler varsa vade bitişi için <= BUGUN kullan.
 - Tablo ve kolon secimini SADECE asagidaki schema listesinden yap.
 - value alanina SQL tirnak koyma: metin/pattern icin ham string, LIKE icin gerekiyorsa % kullan.
 - BETWEEN icin ornek: 2026-01-01 AND 2026-12-31 (tirnaksiz).
@@ -353,6 +361,12 @@ def _derive_comparison_operator(query: str) -> Optional[str]:
     """Karsilastirma ipuclarindan ('ustu', 'alti' vb.) operator uretir."""
     q_low = query.lower()
     tokens = set(re.findall(r"\w+", q_low))
+    # Turce sorgularda "daha fazla" / "en az" >= anlamina gelir.
+    # Not: genel "fazla" anahtar kelimesi ise artik ">" iade eder.
+    if "daha fazla" in q_low or "en az" in q_low:
+        return ">="
+    if "daha az" in q_low:
+        return "<="
     if tokens & _GT_KEYWORDS:
         return ">"
     if tokens & _LT_KEYWORDS:
@@ -506,33 +520,59 @@ def _augment_filters_from_query(
     q = normalize_query(query).lower()
 
     def _find_column_by_keyword(keyword: str) -> Optional[Tuple[str, str, str]]:
+        keyword_l = (keyword or "").lower()
         for table, cols in schema_map.items():
             for col, ctype in cols.items():
-                if keyword in col.lower():
+                col_l = col.lower()
+
+                # "il" substring'ı cok genis: il, ilce adlari disinda bircok kolonda (örn. "satilabilirlik")
+                # "il" harf dizisi geciyor. Bu yuzden provensel kolonlari ozellestirelim.
+                if keyword_l == "il":
+                    if col_l == "ilad" or col_l.endswith("ilad"):
+                        return table, col, ctype
+                    continue
+
+                if keyword_l in {"ilce", "ilçe"}:
+                    if col_l == "ilcead" or col_l.endswith("ilcead"):
+                        return table, col, ctype
+                    continue
+
+                if keyword_l and keyword_l in col_l:
                     return table, col, ctype
         return None
 
     candidates: List[Dict[str, str]] = []
 
-    def _find_geo_tokens() -> List[str]:
-        geo = load_il_ilce_tokens()
-        if not geo:
+    def _find_geo_tokens() -> List[Tuple[str, str]]:
+        """
+        query içindeki il/ilçe isimlerini (lokatif eki varsa kökünü alarak)
+        bulur ve (value, kind) döndürür: kind = "il" | "ilce".
+        """
+        geo_types = load_il_ilce_name_types()
+        if not geo_types:
             return []
-        found: List[str] = []
+
+        out_geo: List[Tuple[str, str]] = []
+        seen_kind: Dict[str, str] = {}
+
         for tok in q.split():
             variants = token_variants_for_geo_match(tok)
             for v in variants:
-                if v in geo:
-                    found.append(v)
+                kind = geo_types.get(v)
+                if kind:
+                    # İlk gördüğümüz sırayı koru; aynı isim daha sonra ilce'den il'e
+                    # yükselirse (nadiren) türü güncelle.
+                    if v not in seen_kind:
+                        seen_kind[v] = kind
+                        out_geo.append((v, kind))
+                    elif seen_kind[v] != "il" and kind == "il":
+                        seen_kind[v] = "il"
+                        # out_geo içindeki ilgili kaydı güncelle
+                        for i, (vv, kk) in enumerate(out_geo):
+                            if vv == v:
+                                out_geo[i] = (vv, "il")
+                                break
                     break
-        # stable dedup
-        out_geo: List[str] = []
-        seen_geo = set()
-        for x in found:
-            if x in seen_geo:
-                continue
-            seen_geo.add(x)
-            out_geo.append(x)
         return out_geo
 
     def _append_candidate(keyword: str, value: str) -> None:
@@ -573,24 +613,91 @@ def _augment_filters_from_query(
     # Il / ilce adlari: normalize_query + geo token seti ile yakala
     geo_tokens = _find_geo_tokens()
     if geo_tokens:
-        geo_value = geo_tokens[0].capitalize()
+        geo_value = geo_tokens[0][0].capitalize()
+        geo_value_type = geo_tokens[0][1]  # "il" | "ilce"
         has_ilce_col = _find_column_by_keyword("ilce") is not None
         has_il_col = _find_column_by_keyword("il") is not None
         has_ilce_word = re.search(r"\bilce(si|de|den|ye)?\b", q) is not None
         has_il_word = re.search(r"\bil(i|de|den|e)?\b", q) is not None
-        # Cankaya ilcesi => Ilce
+
+        # Kullanici explicit "ilce" / "il" dedi ise direkt ona uyalim.
         if has_ilce_word:
             _append_candidate("ilce", geo_value)
-        # Ankara ili => Il
         if has_il_word:
             _append_candidate("il", geo_value)
+
         # "cankayadaki" gibi lokatif kullanimlarda ilce/il kelimesi gecmeyebilir.
-        # Bu durumda ilce kolonu varsa onu tercih et; yoksa il kolonuna dus.
-        if not has_ilce_word and not has_il_word:
+        # Bu durumda il/ilce tipine gore kolon secelim.
+        if geo_value_type == "ilce":
             if has_ilce_col:
                 _append_candidate("ilce", geo_value)
             elif has_il_col:
                 _append_candidate("il", geo_value)
+        else:  # "il" (veya beklenmeyen durum)
+            if has_il_col:
+                _append_candidate("il", geo_value)
+            elif has_ilce_col:
+                _append_candidate("ilce", geo_value)
+
+    # Sayisal kosullar (>= / <=) icin ikinci filter ekleme
+    # Ornek: "balkon sayisi 2 ve daha fazla ..." => Yapilar.BalkonSayisi >= 2
+    comparison_op = _derive_comparison_operator(q)
+    number = _extract_number(q)
+    if comparison_op in {">=", "<=", ">", "<"} and number:
+        # Numeric filtre zaten eklendiyse eklemeyelim.
+        existing_cols = {(f.get("table", ""), f.get("column", "")) for f in out if f.get("table") and f.get("column")}
+
+        # Hangi numeric kolonu hedeflemeli? (query icindeki belirgin token -> kolon adi substring)
+        q_tokens_for_cols = [
+            t
+            for t in re.findall(r"[a-zçğıöşü]+", q, flags=re.IGNORECASE)
+            if len(t) >= 4 and t not in {"daha", "fazla", "az", "en", "daha", "ve", "ile", "olan"}
+        ]
+
+        best: Optional[Tuple[str, str, str]] = None  # (table, column, type)
+        best_score = 0
+        for table, cols in schema_map.items():
+            for col, ctype in cols.items():
+                if ctype not in {"int", "float"}:
+                    continue
+                col_l = col.lower()
+                score = 0
+                for tok in q_tokens_for_cols:
+                    if tok in col_l:
+                        score += len(tok)
+                if score > best_score:
+                    best_score = score
+                    best = (table, col, ctype)
+
+        if best and best_score > 0:
+            t, c, ctype = best
+            if (t, c) not in existing_cols:
+                candidates.append(
+                    {"table": t, "column": c, "type": ctype, "operator": comparison_op, "value": number}
+                )
+
+    # Metin bazli "bakim tipi X olan" kalibi icin ek filter
+    # Ornek: "Bakim tipi yillik bakim olan bakimlari getir"
+    m_bakim_tipi = re.search(
+        r"bakim\s+tipi\s+(.+?)\s+olan",
+        q,
+        flags=re.IGNORECASE,
+    )
+    if m_bakim_tipi:
+        raw_val = m_bakim_tipi.group(1).strip()
+        if raw_val:
+            # Fazla genel kelimeleri kirp: "bakim" tekrari vb.
+            cleaned = re.sub(r"\bbakim\b", "", raw_val, flags=re.IGNORECASE).strip()
+            cleaned = cleaned or raw_val
+            candidates.append(
+                {
+                    "table": "Bakimlar",
+                    "column": "BakimTipiAdi",
+                    "type": "text",
+                    "operator": "=",
+                    "value": cleaned,
+                }
+            )
 
     # Plaka ve ruhsat tarihi gibi alanlar icin acik fallback
     m_plaka = re.search(r"\b(\d{2}\s*[a-z]{1,3}\s*\d{2,4})\b", q, flags=re.IGNORECASE)
@@ -875,12 +982,206 @@ def _source_label(src: str) -> str:
 def _generate_filters(
     query: str, source: str, debug: bool
 ) -> List[Dict[str, str]]:
+    def _geo_kind_for_value(value: str) -> Optional[str]:
+        """
+        Il/ilce adlari icin value'nin "il" mi "ilce" mi oldugunu dondur.
+        Bulunamazsa None.
+        """
+        if not value:
+            return None
+        geo_types = load_il_ilce_name_types()
+        for v in token_variants_for_geo_match(value):
+            kind = geo_types.get(v)
+            if kind:
+                return kind
+        return None
+
+    def _postprocess_il_ilce_columns(filters: List[Dict[str, str]]) -> List[Dict[str, str]]:
+        """
+        LLM bazen IlAd/IlceAd kolonu degistirerek deger uretir.
+        Bu fonksiyon bilinen il/ilce isim listesine gore kolonu duzeltir.
+        """
+        out: List[Dict[str, str]] = []
+        seen = set()
+        for f in filters:
+            t = str(f.get("table", ""))
+            c = str(f.get("column", ""))
+            v = str(f.get("value", ""))
+            if t == "Tasinmazlar" and c in {"IlAd", "IlceAd"} and v:
+                # "arac" gibi kelimeler hem sorguda tasit anlaminda gecer
+                # hem de Turkiye'de il/ilce adi olabilen bir cakisadir.
+                # Burada sorgu baglamina gore bu tip uydurmaya izin vermiyoruz.
+                v_norm = (
+                    v.lower()
+                    .replace("ç", "c")
+                    .replace("ğ", "g")
+                    .replace("ı", "i")
+                    .replace("ö", "o")
+                    .replace("ş", "s")
+                    .replace("ü", "u")
+                    .strip()
+                )
+                if v_norm in {"arac", "araba", "otomobil"}:
+                    continue
+
+                kind = _geo_kind_for_value(v)
+                # Value bilinen il/ilce degilse bu filter uydurma demektir -> sil.
+                if kind is None:
+                    continue
+                if kind == "il" and c == "IlceAd":
+                    f = {**f, "column": "IlAd"}
+                    c = "IlAd"
+                elif kind == "ilce" and c == "IlAd":
+                    f = {**f, "column": "IlceAd"}
+                    c = "IlceAd"
+
+            key = (t, c, str(f.get("operator", "")), v)
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(f)
+        return out
+
+    def _postprocess_tescil_requested_fields(
+        filters: List[Dict[str, str]],
+        raw_query: str,
+    ) -> List[Dict[str, str]]:
+        """
+        "plakalı aracımın tescil tarihini nedir" gibi "kolon degerini sorma"
+        durumlarinda LLM sadece plaka hedefi uretip TescilTarihi hedefini
+        unutabiliyor. Degeri somut verilmedigi icin value'yu bos birakiyoruz.
+        """
+        q = (raw_query or "").lower()
+        if "tescil" not in q or "tarih" not in q:
+            return filters
+
+        # Plaka var mi? (plaka kodu ya da "plakalı/plaka" kelimesi)
+        m_plaka = re.search(
+            r"\b(\d{2}\s*[a-z]{1,3}\s*\d{2,4})\b",
+            q,
+            flags=re.IGNORECASE,
+        )
+        has_plate_word = "plaka" in q or "plakali" in q
+        if not (m_plaka or has_plate_word):
+            return filters
+
+        has_tescil_target = any(
+            str(f.get("table", "")) == "Ruhsatlar"
+            and str(f.get("column", "")) == "TescilTarihi"
+            for f in filters
+        )
+        if has_tescil_target:
+            return filters
+
+        # Value bilinmedigi icin bos deger. Tip/tarih kolonu oldugu icin timestamptz.
+        filters = list(filters)
+        filters.append(
+            {
+                "table": "Ruhsatlar",
+                "column": "TescilTarihi",
+                "operator": "=",
+                "value": "",
+                "type": "timestamptz",
+            }
+        )
+        return filters
+
+    def _postprocess_muayene_filters(
+        filters: List[Dict[str, str]],
+        raw_query: str,
+    ) -> List[Dict[str, str]]:
+        """
+        "muayene tarihi biten araçlar" gibi sorgularda LLM bazen alakasiz
+        kolon (örn. Tasinmazlar.IlceAd) uydurabiliyor. Bu durumda:
+          - Tasinmazlar hedeflerini sil
+          - Ruhsatlar.MuayeneGecerlilikTarihi icin <= bugun filtresini zorla
+        """
+        q = (raw_query or "").lower()
+        if "muayene" not in q:
+            return filters
+
+        # Sona ermis / gecmis gibi negatif durumlar varsa <= bugun kullan.
+        ended = any(
+            s in q
+            for s in (
+                "biten",
+                "bitmis",
+                "gecikmis",
+                "geçikmiş",
+                "gecmiş",
+                "geçmiş",
+                "sonu",
+                "sona eren",
+                "gecerliligi biten",
+                "gecerlilik tarihi",
+                "gecerlilik",
+            )
+        )
+
+        # Bugun tarihini dinamik cek (server timezone).
+        today = datetime.date.today().isoformat()  # "YYYY-MM-DD"
+
+        out: List[Dict[str, str]] = []
+        seen = set()
+
+        # once Tasinmazlar filtrelerini atalim (arac/muayene sorgusu icin alakasiz).
+        for f in filters:
+            t = str(f.get("table", ""))
+            c = str(f.get("column", ""))
+            if t == "Tasinmazlar":
+                continue
+
+            # Ruhsatlar.MuayeneGecerlilikTarihi varsa, zorla guncelleyelim.
+            if t == "Ruhsatlar" and c == "MuayeneGecerlilikTarihi" and ended:
+                f = {**f, "operator": "<=", "value": today, "type": "timestamptz"}
+                c = "MuayeneGecerlilikTarihi"
+
+            key = (
+                str(f.get("table", "")),
+                str(f.get("column", "")),
+                str(f.get("operator", "")),
+                str(f.get("value", "")),
+            )
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(f)
+
+        # Muayene biten icin filtrenin mutlaka olmasini sagla.
+        if ended:
+            found = any(
+                str(f.get("table", "")) == "Ruhsatlar"
+                and str(f.get("column", "")) == "MuayeneGecerlilikTarihi"
+                for f in out
+            )
+            if not found:
+                out.append(
+                    {
+                        "table": "Ruhsatlar",
+                        "column": "MuayeneGecerlilikTarihi",
+                        "operator": "<=",
+                        "value": today,
+                        "type": "timestamptz",
+                    }
+                )
+
+        return out
+
     if source == "retrieval":
         one = retrieval_based_filter_generate(query)
-        return [one] if one else []
+        filters = [one] if one else []
+        filters = _postprocess_il_ilce_columns(filters)
+        filters = _postprocess_tescil_requested_fields(filters, query)
+        return _postprocess_muayene_filters(filters, query)
     if source == "mock":
-        return llm_filters_generate(query, use_mock=True, debug=debug)
-    return llm_filters_generate(query, use_mock=False, debug=debug)
+        filters = llm_filters_generate(query, use_mock=True, debug=debug)
+        filters = _postprocess_il_ilce_columns(filters)
+        filters = _postprocess_tescil_requested_fields(filters, query)
+        return _postprocess_muayene_filters(filters, query)
+    filters = llm_filters_generate(query, use_mock=False, debug=debug)
+    filters = _postprocess_il_ilce_columns(filters)
+    filters = _postprocess_tescil_requested_fields(filters, query)
+    return _postprocess_muayene_filters(filters, query)
 
 
 def run_single_query_demo(
