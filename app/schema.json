@@ -51,11 +51,7 @@
           "nerede yapildi"
         ]
       },
-      {
-        "name": "Aciklama",
-        "type": "text",
-        "description": "bakım notu, serviste yapılan açıklama, ustanın yazdığı not, bakım detay notu, ek açıklama, serbest metin"
-      },
+
       {
         "name": "TutarTL",
         "type": "float",
@@ -126,24 +122,8 @@
         "name": "RaporTarihi",
         "type": "timestamptz",
         "description": "değerleme rapor günü, rapor ne zaman çıktı, ekspertiz tarihi, rapor tarihi, inceleme günü, güncellenmiş rapor tarihi"
-      },
-      {
-        "name": "SatilabilirlikTuruAdi",
-        "type": "text",
-        "description": "satışı kolay mı, likidite durumu, pazarlanabilirlik, satılabilirlik türü, satış hızı, satışı zor, orta seviye",
-        "hints": [
-          "satis",
-          "satilabilirlik",
-          "satilabilir"
-        ],
-        "phrases": [
-          "satisi guc",
-          "satisi zor",
-          "satisi kolay",
-          "satilabilirlik turu",
-          "satis durumu"
-        ]
       }
+      
     ],
     "hints": [
       "degerleme",
@@ -164,52 +144,7 @@
       "satis durumu"
     ]
   },
-  "EmlakBeyan": {
-    "description": "EmlakBeyan tablosu belediye vergi hesaplaması için kullanılan 'MATRAH' ve 'RAYİÇ DEĞER' bilgisidir (Ödeme işlemi değildir). İçerik: Sokak rayiç bedeli, arsa metrekare birim değeri, bina vergi değeri, asgari beyan tutarı, emlak vergisi matrahı.",
-    "columns": [
-      {
-        "name": "BeyanDonemi",
-        "type": "text",
-        "description": "beyan dönemi yılı, vergi dönemi, beyan edilen yıl, hangi yıla ait beyan, dönem bilgisi, 2024 dönemi"
-      },
-      {
-        "name": "SokakRayicBedeli",
-        "type": "float",
-        "description": "sokak rayici rakamı, semt metrekare fiyatı, mahalle birim bedeli, vergi rayici, sokak rayicini getir"
-      },
-      {
-        "name": "AsgariArsaBedeli",
-        "type": "float",
-        "description": "asgari arsa bedeli rakamı, toprak değeri, arsa vergi değeri, arsa asgari metrekare tutarı, arsa beyan değeri"
-      },
-      {
-        "name": "AsgariBinaBedeli",
-        "type": "float",
-        "description": "bina değeri rakamı, yapı bedeli, vergi değeri bina, bina asgari tutarı, bina vergi değeri"
-      },
-      {
-        "name": "AsgariToplamEmlakBeyanDegeri",
-        "type": "float",
-        "description": "toplam beyan değeri rakamı, vergi dairesi toplam bedeli, emlak vergi matrahı, toplam emlak beyan değeri"
-      }
-    ],
-    "hints": [
-      "emlak",
-      "beyan",
-      "rayic",
-      "arsa",
-      "bina",
-      "asgari"
-    ],
-    "phrases": [
-      "emlak",
-      "beyan",
-      "rayic",
-      "matrah",
-      "asgari",
-      "vergi degeri"
-    ]
-  },
+ 
   "Garantiler": {
     "description": "Garantiler tablosu ürünlerin 'GARANTİ SÜRESİ' ve kapsamıdır. İçerik: Garanti başlangıç ve bitiş tarihleri, garanti firması, kapsam (parça/işçilik), garanti belgesi.",
     "columns": [
@@ -303,132 +238,16 @@
       "odeme yeri"
     ]
   },
-  "HukukDosyalari": {
-    "description": "HukukDosyalari tablosu 'MAHKEME', 'DAVA' ve 'İCRA' süreçleridir. İçerik: Dava dosya numarası, mahkeme adı, davacı, davalı, alacaklı, borçlu, icra dairesi.",
-    "columns": [
-      {
-        "name": "DosyaNo",
-        "type": "text",
-        "description": "esas numarası rakamı, dava no, icra dosya no, savcılık soruşturma numarası, temyiz no, vergi mahkemesi kayıt no, arşiv numarası"
-      },
-      {
-        "name": "TarafRol1",
-        "type": "text",
-        "description": "birinci tarafın rolü sıfatı, davacı mı alacaklı mı, müşteki sıfatı, birinci taraf rolü, ilk tarafın hukuki konumu"
-      },
-      {
-        "name": "TarafAdi1",
-        "type": "text",
-        "description": "davacı taraf ismi, alacaklı ismi, müşteki, bizim açtığımız dava, şahıs davası, birinci taraf, alacaklısı, davacı olduğumuz"
-      },
-      {
-        "name": "TarafRol2",
-        "type": "text",
-        "description": "ikinci tarafın rolü sıfatı, davalı mı borçlu mu, sanık sıfatı, ikinci taraf rolü, karşı tarafın hukuki konumu"
-      },
-      {
-        "name": "TarafAdi2",
-        "type": "text",
-        "description": "davalı taraf ismi, borçlu ismi, sanık, hasım, karşı taraf, aleyhimize açılan, mirasçılar, bakanlık, ikinci taraf, borçlusu"
-      },
-      {
-        "name": "Konu",
-        "type": "text",
-        "description": "davanın konusu, dosyanın özeti, uyuşmazlık konusu, hukuki konu, dava sebebi, alacak davası, tazminat, kamulaştırma"
-      }
-    ],
-    "hints": [
-      "hukuk",
-      "dava",
-      "dosya",
-      "taraf",
-      "mahkeme",
-      "konu",
-      "husumet",
-      "husumetli"
-    ],
-    "phrases": [
-      "dava",
-      "hukuk",
-      "mahkeme",
-      "icra",
-      "dosya",
-      "davali",
-      "davaci",
-      "husumet",
-      "husumetli",
-      "aleyhimize",
-      "karsi taraf"
-    ]
-  },
+ 
   "Imarlar": {
     "description": "Imarlar tablosu arsanın 'İNŞAAT İZNİ' ve 'YAPILAŞMA ŞARTLARIDIR'. İçerik: Emsal (KAKS), TAKS, Hmax (Yükseklik), çekme mesafeleri, yapı nizamı, plan notları, imar durumu.",
     "columns": [
-      {
-        "name": "Taks",
-        "type": "float",
-        "description": "taks oranı değeri, taban alanı katsayısı, bina oturum alanı, taks değeri"
-      },
-      {
-        "name": "Kaks",
-        "type": "float",
-        "description": "kaks emsal değeri rakamı, kat alanı katsayısı, toplam inşaat hakkı, inşaat yoğunluğu, emsali kaks"
-      },
-      {
-        "name": "Olcek",
-        "type": "text",
-        "description": "plan ölçeği rakamı, 1/1000, 1/5000 imar planı, harita ölçeği, ölçek bilgisi"
-      },
-      {
-        "name": "Hmax",
-        "type": "float",
-        "description": "maksimum yükseklik rakamı, bina hmax metre, kaç kat sınırı, yükseklik serbest, bina kat limiti"
-      },
-      {
-        "name": "OnBahceCekmeMesafesi",
-        "type": "float",
-        "description": "ön bahçe çekmesi metre, yoldan çekme mesafesi, ön mesafe, ön çekme sınırı"
-      },
-      {
-        "name": "ArkaBahceCekmeMesafe",
-        "type": "float",
-        "description": "arka bahçe mesafesi metre, arka çekme sınırı, parselin arka derinliği"
-      },
-      {
-        "name": "YanBahceCekmeMesafesi",
-        "type": "float",
-        "description": "yan bahçe çekmesi metre, komşu parsel aralığı, yan mesafe sınırı"
-      },
+     
       {
         "name": "YapiNizami",
         "type": "text",
         "description": "ayrık nizam, bitişik nizam, blok nizam, ikiz nizam, yapı düzeni, yapı nizamı"
-      },
-      {
-        "name": "Lejant",
-        "type": "text",
-        "description": "imar planı lejantı, plan gösterimi, renk kodu, sembol açıklaması, plan işaretlemesi, kullanım alanı rengi"
-      },
-      {
-        "name": "ToplamAlan",
-        "type": "float",
-        "description": "parsel toplam alanı m2, imar alanı metrekaresi, planlanan alan büyüklüğü, toplam inşaat hakkı alanı"
-      },
-      {
-        "name": "PlanAdi",
-        "type": "text",
-        "description": "imar planı ismi, revizyon planı, merkez planı adı, plan adı, plan değişikliği"
-      },
-      {
-        "name": "BinaDerinligi",
-        "type": "float",
-        "description": "bina uzunluk derinliği metre, yapı derinliği, bina boyu"
-      },
-      {
-        "name": "KotAlinacakNokta",
-        "type": "text",
-        "description": "kot alınacak referans nokta, bina kot noktası, yol kotu, tabii zemin kotu, sıfır kot noktası"
-      },
+      },      
       {
         "name": "PlanNotlari",
         "type": "text",
@@ -485,65 +304,27 @@
         "description": "mülk sahibi ismi, kimin üstüne kayıtlı, hissedar adı soyadı, vakıf adı, hazine, banka ismi, malik adı"
       },
       {
-        "name": "HissePay",
-        "type": "text",
-        "description": "hisse payı üst rakam, pay miktarı, mülkiyet pay oranı, tam mülkiyet, hisse payı 1 olan"
-      },
-      {
-        "name": "HissePayda",
-        "type": "text",
-        "description": "hisse paydası alt rakam, toplam payda sayısı, kaç ortağı var, kooperatif paydası, hisse paydası"
-      },
-      {
-        "name": "HisseyeDusenMetreKare",
-        "type": "float",
-        "description": "hisseye düşen m2 rakamı, malikin metrekare alanı, mülkiyet büyüklüğü m2, hisseye düşen alanı"
-      },
-      {
-        "name": "HisseSistemNo",
-        "type": "text",
-        "description": "hisse sistem numarası, tapu sistem kaydı, hisse kayıt no, sistem kimlik hisse, hisse tanıtım numarası"
-      },
-      {
-        "name": "EdinmeSebebi",
-        "type": "text",
-        "description": "edinme nedeni açıklaması, satış sebebi, miras yoluyla, intikal, bağış, trampa, kamulaştırma"
-      },
-      {
-        "name": "EdinmeTarihi",
-        "type": "timestamptz",
-        "description": "mülkiyet geçiş tarihi, ne zaman alındı, tapu tescil günü, alış tarihi, edinme tarihi"
-      },
-      {
-        "name": "EdinmeYevmiyeNo",
-        "type": "text",
-        "description": "edinme yevmiye numarası, tapu devir yevmiyesi, satış yevmiye no, devir kayıt numarası, tescil yevmiye"
-      },
-      {
         "name": "HisseTipi",
         "type": "text",
-        "description": "hisse türü sıfatı, paydaşlık, müşterek, iştirak halinde, elbirliği mülkiyet, tam mülkiyet, hisse tipi"
-      },
-      {
-        "name": "IstirakElBirligiNo",
-        "type": "text",
-        "description": "elbirliği mülkiyet numarası, iştirak hali kaydı, müşterek mülkiyet sıra no, elbirliği id"
+        "description": "hisse tipi, musterek/payli/tam hisse gibi aidiyet sinifi"
       },
       {
         "name": "TerkinSebebi",
         "type": "text",
-        "description": "terkin nedeni açıklaması, mülkiyetin sonlanma sebebi, devir, ölüm, satış sonrası terkin, iptal gerekçesi"
+        "description": "terkin nedeni, mulkiyetin sonlanma sebebi, miras/satis/devir"
       },
       {
         "name": "TerkinTarihi",
         "type": "timestamptz",
-        "description": "mülkiyetin kapanma tarihi, terkin günü, hissenin iptal tarihi, devir sonrası tarih"
+        "description": "terkin tarihi, hakkin sonlandigi gun"
       },
+      
       {
-        "name": "TerkinYevmiyeNo",
-        "type": "text",
-        "description": "terkin yevmiye numarası, iptal yevmiye no, kapatma kaydı numarası, terkin tescil no"
-      }
+        "name": "HisseyeDusenMetreKare",
+        "type": "float",
+        "description": "hisseye düşen m2 rakamı, malikin metrekare alanı, mülkiyet büyüklüğü m2, hisseye düşen alanı"
+      }     
+      
     ],
     "hints": [
       "mulkiyet",
@@ -578,16 +359,7 @@
   "Ruhsatlar": {
     "description": "Ruhsatlar tablosu araçların 'TRAFİK TESCİL' ve 'KİMLİK' belgesidir. İçerik: Plaka, marka, model, model yılı, şasi no, motor no, yakıt tipi, renk, tescil tarihi, muayene geçerlilik tarihi.",
     "columns": [
-      {
-        "name": "AdSoyad",
-        "type": "text",
-        "description": "araç sahibi ismi, tescil sahibi adı soyadı, ruhsat sahibinin adı, mülk sahibi"
-      },
-      {
-        "name": "Tc",
-        "type": "text",
-        "description": "araç sahibi tc kimlik numarası, tescil sahibi tc no, tc no, tc kimlik"
-      },
+    
       {
         "name": "Plaka",
         "type": "text",
@@ -628,17 +400,10 @@
       {
         "name": "SasiNo",
         "type": "text",
-        "description": "şasi numarası kodu, vin no, gövde şase no, şasi numarasından",
-        "phrases": [
-          "sasi",
-          "vin"
-        ]
+        "description": "arac sasi numarasi, VIN kodu, sasino"
       },
-      {
-        "name": "MotorNo",
-        "type": "text",
-        "description": "motor numarası kodu, makine no, motor kodu, motor numarası"
-      },
+     
+     
       {
         "name": "MotorGucu",
         "type": "text",
@@ -649,11 +414,7 @@
         "type": "timestamptz",
         "description": "trafiğe çıkış tarihi, ruhsat tescil günü, yeni tescil tarihi, tescil tarihi"
       },
-      {
-        "name": "SeriNo",
-        "type": "text",
-        "description": "ruhsat seri numarası, belge seri no, tescil belge seri, ruhsat kodu"
-      },
+     
       {
         "name": "MuayeneGecerlilikTarihi",
         "type": "timestamptz",
@@ -719,11 +480,7 @@
         "type": "text",
         "description": "sigorta şirketi adı, Allianz, Sompo Japan, Anadolu Sigorta, acente ismi"
       },
-      {
-        "name": "Belge",
-        "type": "text",
-        "description": "poliçe belge numarası, sigorta belgesi, poliçe kodu, sigorta evrak numarası, belge no"
-      },
+     
       {
         "name": "TutarTL",
         "type": "float",
@@ -892,24 +649,7 @@
           "mahallesinde"
         ]
       },
-      {
-        "name": "Mevkii",
-        "type": "text",
-        "description": "yerel bölge adı, mevki bilgisi, taşınmazın bilinen konumu, yer tarifi, parsel çevresi",
-        "hints": [
-          "mevkii",
-          "mevki",
-          "bolge",
-          "konum",
-          "yer"
-        ],
-        "phrases": [
-          "mevki",
-          "mevkii",
-          "yer tarifi",
-          "konum bilgisi"
-        ]
-      },
+     
       {
         "name": "Ada",
         "type": "text",
@@ -920,16 +660,7 @@
         "type": "text",
         "description": "tapu parsel numarası, kadastro parsel no, arazi parçası numarası, toprak birimi"
       },
-      {
-        "name": "Blok",
-        "type": "text",
-        "description": "blok ismi, bina blok harfi, site içi blok no, dış kapı blok kodu"
-      },
-      {
-        "name": "Kat",
-        "type": "text",
-        "description": "bulunduğu kat, kat numarası, zemin kat, ara kat, kat bilgisi"
-      },
+     
       {
         "name": "BBNO",
         "type": "text",
@@ -940,16 +671,7 @@
         "type": "text",
         "description": "TKGM kimlik numarası, tapu sistem no, taşınmazın benzersiz id kodu, resmi kimlik"
       },
-      {
-        "name": "CiltNo",
-        "type": "text",
-        "description": "tapu kütük cilt numarası, resmi kayıt cilt no, arşiv cilt bilgisi"
-      },
-      {
-        "name": "SayfaNo",
-        "type": "text",
-        "description": "tapu kütük sayfa numarası, kütük sayfa no, resmi kayıt sayfası"
-      },
+      
       {
         "name": "ATYuzOlcumu",
         "type": "double precision",
@@ -970,41 +692,13 @@
         "type": "numeric",
         "description": "dairenin net metrekaresi, süpürülebilir alan, iç kullanım alanı, net m2"
       },
-      {
-        "name": "ArsaPay",
-        "type": "int",
-        "description": "toprak hissesi payı, arsa üzerindeki hak oranı, hisse pay rakamı"
-      },
-      {
-        "name": "ArsaPayda",
-        "type": "int",
-        "description": "toplam hisse paydası, arsa ortaklık tabanı, payda rakamı"
-      },
+     
       {
         "name": "AnaTasinmazNiteligi",
         "type": "text",
         "description": "ana mülkün türü, arsa mı bina mı, taşınmazın ana vasfı, bahçeli kargir yapı"
-      },
-      {
-        "name": "KurumAdi",
-        "type": "text",
-        "description": "ilgili tapu müdürlüğü, bağlı olunan kurum adı, tescil makamı ismi"
-      },
-      {
-        "name": "Pafta",
-        "type": "text",
-        "description": "kadastro pafta numarası, harita pafta no, teknik çizim referansı"
-      },
-      {
-        "name": "Aciklama",
-        "type": "text",
-        "description": "taşınmaz açıklama notu, tapu açıklaması, serbest metin, ek bilgi, özel not, genel açıklama"
-      },
-      {
-        "name": "GeometriWKT",
-        "type": "text",
-        "description": "taşınmaz geometrisi WKT, harita koordinatları, parsel sınırları, geometri verisi, poligon bilgisi, CBS geometri"
       }
+    
     ],
     "hints": [
       "tapu",
@@ -1043,11 +737,7 @@
   "VarlikKullanicilar": {
     "description": "VarlikKullanicilar tablosu gerçek kişilerin 'NÜFUS', 'KİMLİK' ve 'İLETİŞİM' bilgileridir (Mülkiyet hakkı değildir). İçerik: Ad soyad, telefon numarası, cep telefonu",
     "columns": [
-      {
-        "name": "Tc",
-        "type": "text",
-        "description": "kullanıcı tc kimlik numarası, tc no, şahıs tc, 11 haneli kimlik"
-      },
+      
       {
         "name": "AdSoyad",
         "type": "text",
@@ -1066,11 +756,7 @@
           "kisi"
         ]
       },
-      {
-        "name": "BabaAdi",
-        "type": "text",
-        "description": "baba adı, kullanıcının babasının adı, peder adı"
-      },
+    
       {
         "name": "KullaniciTuruAd",
         "type": "text",
@@ -1080,27 +766,8 @@
         "name": "Telefon",
         "type": "text",
         "description": "cep telefonu gsm no, 532 ile başlayan hat, iletişim numarası"
-      },
-      {
-        "name": "Telefon2",
-        "type": "text",
-        "description": "ikinci telefon yedek no"
-      },
-      {
-        "name": "AdSoyad2",
-        "type": "text",
-        "description": "ikinci kullanıcı adı soyadı, eş adı, müşterek kullanıcı, yedek isim"
-      },
-      {
-        "name": "DogumYeri",
-        "type": "text",
-        "description": "doğum yeri şehri, nüfus kayıt yeri, doğduğu yer, nerede doğdu"
-      },
-      {
-        "name": "DogumTarihi",
-        "type": "timestamptz",
-        "description": "doğum tarihi günü, doğum günü, ne zaman doğdu, yaş hesabı"
       }
+     
     ],
     "hints": [
       "kullanici",
@@ -1146,17 +813,8 @@
         "name": "Durum",
         "type": "int",
         "description": "kayıt durumu, aktif pasif, 1 aktif 0 pasif, sistemdeki varlık statüsü"
-      },
-      {
-        "name": "DurumAciklama",
-        "type": "text",
-        "description": "durum açıklaması, not, iptal gerekçesi, pasif sebebi, serbest açıklama alanı"
-      },
-      {
-        "name": "EklemeTarihi",
-        "type": "timestamptz",
-        "description": "sisteme ekleme tarihi, kayıt oluşturulma, ilk yükleme zamanı, oluşturulma günü"
       }
+     
     ],
     "hints": [
       "varlik",
@@ -1176,11 +834,7 @@
   "Vergiler": {
     "description": "Vergiler tablosu devlete ödenen 'NAKİT ÖDEMELER', 'TAHSİLATLAR' ve 'BORÇ' takibidir. İçerik: Vergi ödemesi, tahsilat makbuzu, vadesi geçmiş borç, ödenen tutar, MTV, Emlak Vergisi ödemesi, ÇTV, stopaj, damga vergisi, gecikme zammı.",
     "columns": [
-      {
-        "name": "Belge",
-        "type": "text",
-        "description": "vergi belge numarası, makbuz no, tahsilat evrakı, beyanname referansı, belge yok"
-      },
+     
       {
         "name": "VergiTipiAd",
         "type": "text",
@@ -1257,11 +911,7 @@
         "type": "text",
         "description": "bulunduğu kat numarası rakamı, kaçıncı kat, zemin kat, dükkan katı, kat numarası 1 olan"
       },
-      {
-        "name": "KattakiBBSayisi",
-        "type": "int",
-        "description": "katındaki daire mevcudu rakamı, katta kaç daire var, katındaki bölüm sayısı, katta 2 daire"
-      },
+     
       {
         "name": "KattakiKonum",
         "type": "text",
@@ -1341,122 +991,23 @@
         "name": "YapiKalitesi",
         "type": "text",
         "description": "inşaat kalite sınıfı, lüks bina, orta kalite yapı"
-      },
-      {
-        "name": "UavtNo",
-        "type": "text",
-        "description": "uavt numarası kodu, numarataj kodu"
-      },
-      {
-        "name": "Mahalle",
-        "type": "text",
-        "description": "yapı mahallesi ismi, bina mahallesi, adres semti, yerleşim birimi",
-        "hints": [
-          "mahalle",
-          "mahallesi",
-          "semt",
-          "adres",
-          "konum"
-        ],
-        "phrases": [
-          "mahalle adi",
-          "mahallede",
-          "yapi mahallesi",
-          "adres"
-        ]
-      },
-      {
-        "name": "Cadde",
-        "type": "text",
-        "description": "cadde sokak adresi ismi, bulvar, numarataj yolu",
-        "hints": [
-          "cadde",
-          "sokak",
-          "adres",
-          "bulvar"
-        ],
-        "phrases": [
-          "cadde adi",
-          "caddesi",
-          "sokak adi",
-          "sokaginda"
-        ]
-      },
-      {
-        "name": "DisKapiNo",
-        "type": "text",
-        "description": "dış kapı bina no rakamı, bina numarası, bina no 5"
-      },
-      {
-        "name": "IcKapiNo",
-        "type": "text",
-        "description": "iç kapı daire no rakamı, daire numarası, iç kapı no 10"
-      },
-      {
-        "name": "SuAboneNo",
-        "type": "text",
-        "description": "su abone numarası, su saati kodu"
-      },
-      {
-        "name": "ElektrikAboneNo",
-        "type": "text",
-        "description": "elektrik abone numarası, elektrik saati kodu"
-      },
-      {
-        "name": "EkAciklama",
-        "type": "text",
-        "description": "yapı hakkında ek açıklama, bina notu, mimari not, serbest metin açıklama, bina ek bilgi"
-      },
-      {
-        "name": "IskanBelgeNo",
-        "type": "text",
-        "description": "iskan belge numarası, yapı kullanım izin belgesi no"
-      },
-      {
-        "name": "IskanBelgeTarihi",
-        "type": "timestamptz",
-        "description": "iskan tarihi günü, iskan ne zaman alındı"
-      },
+      },   
       {
         "name": "BinaAdi",
         "type": "text",
         "description": "apartman ismi adı, site adı, güneş apt ismi, bina adı"
       },
       {
-        "name": "BinaToplamKatSayisi",
-        "type": "int",
-        "description": "binanın toplam kat sayısı rakamı, 10 katlı bina, toplam kat sayısı"
-      },
-      {
         "name": "BinaToplamBBSayisi",
         "type": "int",
-        "description": "binadaki toplam daire sayısı rakamı, 20 daireli bina, bina toplam bağımsız bölüm sayısı"
+        "description": "binadaki toplam bagimsiz bolum sayisi, daire adedi"
       },
       {
-        "name": "BinaKonutAdedi",
+        "name": "BinaToplamKatSayisi",
         "type": "int",
-        "description": "konut sayısı rakamı, ev adedi, 10 konutlu, binadaki konut sayısı"
-      },
-      {
-        "name": "BinaTicariAdedi",
-        "type": "int",
-        "description": "ticari dükkan sayısı rakamı, dükkanı olan binalar"
-      },
-      {
-        "name": "BinaRuhsatNo",
-        "type": "text",
-        "description": "yapı ruhsat numarası, inşaat izni no"
-      },
-      {
-        "name": "BinaRuhsatTarihi",
-        "type": "timestamptz",
-        "description": "yapı ruhsat tarihi günü, inşaat başlangıç tarihi"
-      },
-      {
-        "name": "BinaMimariProjeTarihi",
-        "type": "timestamptz",
-        "description": "mimari proje tarihi günü, çizim tarihi"
+        "description": "binadaki toplam kat sayisi"
       }
+    
     ],
     "hints": [
       "yapi",

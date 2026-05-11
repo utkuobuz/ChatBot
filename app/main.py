@@ -14,7 +14,7 @@ dogrudan import edip cagiriyor (daha hizli ve daha az bagimlilik).
 """
 
 from fastapi import Body, FastAPI, HTTPException
-from typing import Dict, List
+from typing import Dict, List, Tuple
 import os
 from uuid import uuid4
 
@@ -55,7 +55,7 @@ _QA_STORE: Dict[str, QASetResponse] = {}
 
 def _enrich_targets_with_scores(
     normalized_query: str, targets: List[dict]
-) -> tuple[List[dict], List[dict], List[dict]]:
+) -> Tuple[List[dict], List[dict], List[dict]]:
     """
     QA targets listesine table_score + column_score alanlarini ekler.
     Skorlar retrieval katmanindan alinip target table/column ile eslestirilir.

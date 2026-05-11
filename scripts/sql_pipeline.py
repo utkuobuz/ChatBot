@@ -543,6 +543,42 @@ def _augment_filters_from_query(
 
     candidates: List[Dict[str, str]] = []
 
+    def _upsert_text_candidate(keyword: str, value: str, operator: str = "=") -> None:
+        """
+        Text kolonlar icin adaya value ekler; ayni table+column daha once
+        bos value ile eklendiyse degeri gunceller.
+        """
+        hit = _find_column_by_keyword(keyword)
+        if not hit:
+            return
+        t, c, ctype = hit
+        cleaned = (value or "").strip()
+        if not cleaned:
+            return
+        for f in out:
+            if str(f.get("table", "")) == t and str(f.get("column", "")) == c:
+                if not str(f.get("value", "")).strip():
+                    f["value"] = cleaned
+                    f["operator"] = operator
+                    f["type"] = ctype
+                return
+        for f in candidates:
+            if str(f.get("table", "")) == t and str(f.get("column", "")) == c:
+                if not str(f.get("value", "")).strip():
+                    f["value"] = cleaned
+                    f["operator"] = operator
+                    f["type"] = ctype
+                return
+        candidates.append(
+            {
+                "table": t,
+                "column": c,
+                "type": ctype,
+                "operator": operator,
+                "value": cleaned,
+            }
+        )
+
     def _find_geo_tokens() -> List[Tuple[str, str]]:
         """
         query içindeki il/ilçe isimlerini (lokatif eki varsa kökünü alarak)
@@ -698,6 +734,45 @@ def _augment_filters_from_query(
                     "value": cleaned,
                 }
             )
+
+    # Genel metin kaliplari:
+    # "<alan> <deger> olan ..." benzeri niyetleri bos LIKE value durumundan kurtar.
+    # normalize_query kullanildigi icin turkce karakterler ascii'lesmis olabilir.
+    text_patterns = [
+        (r"tapu\s+turu\s+(.+?)\s+olan", "tapu"),
+        (r"kullanim\s+amaci\s+(.+?)\s+olan", "kullanim"),
+        (r"kullanim\s+turu\s+(.+?)\s+olan", "kullanim"),
+        (r"yapi\s+kalitesi\s+(.+?)\s+olan", "kalite"),
+        (r"sigorta\s+tipi\s+(.+?)\s+olan", "sigorta"),
+        (r"sigorta\s+firmasi\s+(.+?)\s+olan", "sigorta"),
+        (r"bakim\s+firmasi\s+(.+?)\s+olan", "bakim"),
+        (r"vergi\s+tipi\s+(.+?)\s+olan", "vergi"),
+        (r"sozlesme\s+tipi\s+(.+?)\s+olan", "sozlesme"),
+        (r"garanti\s+tipi\s+(.+?)\s+olan", "garanti"),
+        (r"garanti\s+firmasi\s+(.+?)\s+olan", "garanti"),
+        (r"gider\s+tipi\s+(.+?)\s+olan", "gider"),
+        (r"satilabilirlik\s+turu\s+(.+?)\s+olan", "satilabilirlik"),
+        (r"hisse\s+tipi\s+(.+?)\s+olan", "hisse"),
+        (r"terkin\s+sebebi\s+(.+?)\s+olan", "terkin"),
+        (r"markasi\s+(.+?)\s+olan", "marka"),
+        (r"marka(si)?\s+(.+?)\s+olan", "marka"),
+    ]
+
+    # "X olan" sonrasinda gelen genel isimleri kirpmak icin
+    # en sik gorulen hedef-son ekleri.
+    trailing_noise = re.compile(
+        r"\b(varliklarimi|varliklari|tasinmazlarimi|tasinmazlari|bakimlarimi|bakimlari|araclarimi|araclari|raporlarimi|raporlari)\b"
+    )
+
+    for pat, keyword in text_patterns:
+        m = re.search(pat, q, flags=re.IGNORECASE)
+        if not m:
+            continue
+        raw_val = (m.group(1) if m.lastindex else "").strip()
+        raw_val = trailing_noise.sub("", raw_val).strip()
+        if not raw_val:
+            continue
+        _upsert_text_candidate(keyword, raw_val, operator="LIKE")
 
     # Plaka ve ruhsat tarihi gibi alanlar icin acik fallback
     m_plaka = re.search(r"\b(\d{2}\s*[a-z]{1,3}\s*\d{2,4})\b", q, flags=re.IGNORECASE)
@@ -982,6 +1057,124 @@ def _source_label(src: str) -> str:
 def _generate_filters(
     query: str, source: str, debug: bool
 ) -> List[Dict[str, str]]:
+    def _infer_value_for_empty_filter(
+        raw_query: str,
+        table: str,
+        column: str,
+    ) -> Optional[str]:
+        q = normalize_query(raw_query or "").lower()
+
+        def _first_group(patterns: List[str]) -> Optional[str]:
+            for p in patterns:
+                m = re.search(p, q, flags=re.IGNORECASE)
+                if m:
+                    v = (m.group(1) or "").strip()
+                    if v:
+                        return v
+            return None
+
+        col_patterns: Dict[Tuple[str, str], List[str]] = {
+            ("Tasinmazlar", "TapuTuruAd"): [r"tapu(?:lar)?\s+turu\s+([a-z0-9çğıöşü]+)"],
+            ("Ruhsatlar", "Marka"): [r"markasi\s+([a-z0-9çğıöşü]+)"],
+            ("Vergiler", "VergiTipiAd"): [r"vergi(?:ler)?\s+tipi\s+([a-z0-9çğıöşü]+)"],
+            ("Sozlesmeler", "SozlesmeTipiAd"): [r"sozlesme\s+tipi\s+([a-z0-9çğıöşü ]+?)\s+olan[a-zçğıöşü]*"],
+            ("Sigortalar", "SigortaTipiAd"): [r"sigorta\s+tipi\s+([a-z0-9çğıöşü ]+?)\s+olan[a-zçğıöşü]*"],
+            ("Garantiler", "GarantiTipiAdi"): [r"garanti\s+tipi\s+([a-z0-9çğıöşü ]+?)\s+olan[a-zçğıöşü]*"],
+            ("Bakimlar", "BakimTipiAdi"): [r"bakim\s+tipi\s+([a-z0-9çğıöşü ]+?)\s+olan[a-zçğıöşü]*"],
+            ("Giderler", "GiderTipiAdi"): [r"gider\s+tipi\s+([a-z0-9çğıöşü ]+?)\s+olan[a-zçğıöşü]*"],
+            ("Bakimlar", "BakimFirmasi"): [r"bakim\s+firmasi\s+([a-z0-9çğıöşü ]+?)\s+olan[a-zçğıöşü]*"],
+            ("Sigortalar", "SigortaFirmasi"): [r"sigorta\s+firmasi\s+([a-z0-9çğıöşü ]+?)\s+olan[a-zçğıöşü]*"],
+            ("Garantiler", "GarantiFirmasi"): [r"garanti\s+firmasi\s+([a-z0-9çğıöşü ]+?)\s+olan[a-zçğıöşü]*"],
+            ("Mulkiyetler", "MalikAdSoyad"): [r"mulkiyeti\s+([a-z0-9çğıöşü ]+?)\s+olan(?:lar)?"],
+            ("Mulkiyetler", "TerkinSebebi"): [r"terkin\s+sebebi\s+([a-z0-9çğıöşü ]+?)\s+olan(?:lar)?"],
+            ("Yapilar", "YapiKalitesi"): [r"yapi\s+kalitesi\s+([a-z0-9çğıöşü]+)\s+olan[a-zçğıöşü]*"],
+            ("Yapilar", "KullanimTuru"): [r"kullanim\s+(?:amaci|turu)\s+([a-z0-9çğıöşü]+)\s+olan[a-zçğıöşü]*"],
+            ("Yapilar", "KattakiKonum"): [r"kattaki\s+konum(?:u)?\s+([a-z0-9çğıöşü ]+?)\s+olan[a-zçğıöşü]*"],
+            ("Yapilar", "CepheYonu"): [r"([a-z0-9çğıöşü]+)\s+cephe\s+olan[a-zçğıöşü]*"],
+            ("Varliklar", "TipAdi"): [r"varlik(?:lar)?\s+tipi\s+([a-z0-9çğıöşü]+)"],
+            ("Varliklar", "Durum"): [r"durum(?:u)?\s+([a-z0-9çğıöşü]+)\s+varliklar"],
+            ("Imarlar", "YapiNizami"): [r"yapi\s+nizami\s+([a-z0-9çğıöşü]+)\s+olan"],
+            ("Sozlesmeler", "Taraf"): [r"([a-z0-9çğıöşü]+)\s+isimli\s+varlig"],
+        }
+
+        v = _first_group(col_patterns.get((table, column), []))
+        if v:
+            return v
+
+        # Konum ifadeleri: "ankaradaki", "göztepede", "erbadaki" vb.
+        if (table, column) in {
+            ("Tasinmazlar", "IlAd"),
+            ("Tasinmazlar", "IlceAd"),
+            ("Tasinmazlar", "Mahalle"),
+        }:
+            m = re.search(r"\b([a-z0-9çğıöşü]+)(?:daki|deki|da|de|ta|te)\b", q)
+            if m:
+                return m.group(1)
+
+        return None
+
+    def _append_if_missing(
+        items: List[Dict[str, str]],
+        table: str,
+        column: str,
+        operator: str,
+        value: str,
+        typ: Optional[str] = None,
+    ) -> None:
+        for it in items:
+            if str(it.get("table", "")) == table and str(it.get("column", "")) == column:
+                # Ayni hedef zaten varsa ve value bos ise yeni degerle doldur.
+                if not str(it.get("value", "")).strip() and str(value).strip():
+                    it["value"] = value
+                    it["operator"] = operator
+                    if typ:
+                        it["type"] = typ
+                return
+        schema = _load_schema_map()
+        inferred_type = typ or schema.get(table, {}).get(column, "text")
+        items.append(
+            {
+                "table": table,
+                "column": column,
+                "operator": operator,
+                "value": value,
+                "type": inferred_type,
+            }
+        )
+
+    def _month_bounds(base_date: datetime.date) -> Tuple[str, str]:
+        start = base_date.replace(day=1)
+        if start.month == 12:
+            next_start = start.replace(year=start.year + 1, month=1, day=1)
+        else:
+            next_start = start.replace(month=start.month + 1, day=1)
+        end = next_start - datetime.timedelta(days=1)
+        return start.isoformat(), end.isoformat()
+
+    def _shift_month(base_date: datetime.date, delta_months: int) -> datetime.date:
+        y = base_date.year
+        m = base_date.month + delta_months
+        while m > 12:
+            y += 1
+            m -= 12
+        while m < 1:
+            y -= 1
+            m += 12
+        return datetime.date(y, m, 1)
+
+    def _extract_date_range_intent(raw_query: str) -> Optional[Tuple[str, str]]:
+        q = (raw_query or "").lower()
+        today = datetime.date.today()
+        if "onumuzdeki ay" in q or "önümüzdeki ay" in q:
+            return _month_bounds(_shift_month(today, 1))
+        if "gecmis ay" in q or "geçmiş ay" in q or "gecen ay" in q or "geçen ay" in q:
+            return _month_bounds(_shift_month(today, -1))
+        if "bu ay" in q:
+            return _month_bounds(today)
+        if "bir yil icinde" in q or "bir yıl içinde" in q:
+            return ((today - datetime.timedelta(days=365)).isoformat(), today.isoformat())
+        return None
+
     def _geo_kind_for_value(value: str) -> Optional[str]:
         """
         Il/ilce adlari icin value'nin "il" mi "ilce" mi oldugunu dondur.
@@ -1086,6 +1279,79 @@ def _generate_filters(
         )
         return filters
 
+    def _postprocess_sasi_requested_fields(
+        filters: List[Dict[str, str]],
+        raw_query: str,
+    ) -> List[Dict[str, str]]:
+        q = (raw_query or "").lower()
+        if "sasi" not in q and "şasi" not in q:
+            return filters
+        has_target = any(
+            str(f.get("table", "")) == "Ruhsatlar"
+            and str(f.get("column", "")) == "SasiNo"
+            for f in filters
+        )
+        if has_target:
+            return filters
+        out = list(filters)
+        _append_if_missing(out, "Ruhsatlar", "SasiNo", "=", "")
+        return out
+
+    def _postprocess_mulkiyet_requested_fields(
+        filters: List[Dict[str, str]],
+        raw_query: str,
+    ) -> List[Dict[str, str]]:
+        q = normalize_query(raw_query or "").lower()
+        out = list(filters)
+        if "terkin" in q and ("gunu" in q or "tarihi" in q or "son terkin" in q):
+            _append_if_missing(out, "Mulkiyetler", "TerkinTarihi", "=", "")
+        if "sonlanma sebebi" in q or ("terkin sebebi" in q and "miras" not in q):
+            _append_if_missing(out, "Mulkiyetler", "TerkinSebebi", "=", "")
+        return out
+
+    def _postprocess_plate_filters(
+        filters: List[Dict[str, str]],
+        raw_query: str,
+    ) -> List[Dict[str, str]]:
+        """
+        Plaka kodu gecen sorgularda (06dt0724, 34 abc 456 vb.) en az bir
+        Ruhsatlar.Plaka filtresi olmasini garanti eder.
+        """
+        q = normalize_query(raw_query or "").lower()
+        m_plaka = re.search(
+            r"\b(\d{2}\s*[a-z]{1,3}\s*\d{2,4})\b",
+            q,
+            flags=re.IGNORECASE,
+        )
+        if not m_plaka:
+            return filters
+        has_plate_context = any(
+            kw in q for kw in ("plaka", "plakali", "plakalı", "arac", "araç", "ruhsat")
+        )
+        if not has_plate_context:
+            return filters
+
+        plate = re.sub(r"\s+", "", m_plaka.group(1)).upper()
+        has_plate_target = any(
+            str(f.get("table", "")) == "Ruhsatlar"
+            and str(f.get("column", "")) == "Plaka"
+            for f in filters
+        )
+        if has_plate_target:
+            return filters
+
+        out = list(filters)
+        out.append(
+            {
+                "table": "Ruhsatlar",
+                "column": "Plaka",
+                "operator": "=",
+                "value": plate,
+                "type": "text",
+            }
+        )
+        return _coerce_filters_to_schema(out, _load_schema_map())
+
     def _postprocess_muayene_filters(
         filters: List[Dict[str, str]],
         raw_query: str,
@@ -1167,21 +1433,407 @@ def _generate_filters(
 
         return out
 
+    def _postprocess_date_domain_filters(
+        filters: List[Dict[str, str]],
+        raw_query: str,
+    ) -> List[Dict[str, str]]:
+        """
+        Tarih sorularinda (bakim/sigorta/vergi/garanti/sozlesme) tablo/kolon dogru
+        retrieval'da gorunse bile target bos kalabiliyor. Bu durumda sorgu niyetinden
+        deterministic olarak tarih filtresi ekler/gunceller.
+        """
+        q = normalize_query(raw_query).lower()
+        today = datetime.date.today().isoformat()
+
+        domain_map = [
+            ("bakim", "Bakimlar", "SonrakiBakimTarihi", "BakimTarihi"),
+            ("sigorta", "Sigortalar", "BitisTarihi", "BaslangicTarihi"),
+            ("vergi", "Vergiler", "SonrakiVergiTarihi", "VergiTarihi"),
+            ("garanti", "Garantiler", "BitisTarihi", "BaslangicTarihi"),
+            ("sozlesme", "Sozlesmeler", "BitisTarihi", "BaslangicTarihi"),
+            ("sözleşme", "Sozlesmeler", "BitisTarihi", "BaslangicTarihi"),
+            ("kontrat", "Sozlesmeler", "BitisTarihi", "BaslangicTarihi"),
+            ("anlasma", "Sozlesmeler", "BitisTarihi", "BaslangicTarihi"),
+            ("anlaşma", "Sozlesmeler", "BitisTarihi", "BaslangicTarihi"),
+        ]
+
+        selected: Optional[Tuple[str, str, str]] = None
+        for token, table, due_col, event_col in domain_map:
+            if token in q:
+                selected = (table, due_col, event_col)
+                break
+
+        if not selected:
+            return filters
+
+        table, due_col, event_col = selected
+
+        ended = any(
+            s in q
+            for s in (
+                "biten",
+                "bitmis",
+                "bitmiş",
+                "gecmis",
+                "geçmiş",
+                "gecen",
+                "geçen",
+                "suresi dolmus",
+                "süresi dolmuş",
+                "dolmus",
+                "dolmuş",
+            )
+        )
+        date_range = _extract_date_range_intent(raw_query)
+
+        if not ended and not date_range:
+            return filters
+
+        target_col = event_col if date_range and ("bir yil icinde" in q or "bir yıl içinde" in q) else due_col
+        desired_operator = "BETWEEN" if date_range else "<="
+        desired_value = f"{date_range[0]} AND {date_range[1]}" if date_range else today
+
+        out: List[Dict[str, str]] = []
+        replaced = False
+        for f in filters:
+            t = str(f.get("table", ""))
+            c = str(f.get("column", ""))
+            if t == table and c in {due_col, event_col}:
+                if not replaced:
+                    out.append(
+                        {
+                            "table": table,
+                            "column": target_col,
+                            "operator": desired_operator,
+                            "value": desired_value,
+                            "type": "timestamptz",
+                        }
+                    )
+                    replaced = True
+                continue
+            out.append(f)
+
+        if not replaced:
+            out.append(
+                {
+                    "table": table,
+                    "column": target_col,
+                    "operator": desired_operator,
+                    "value": desired_value,
+                    "type": "timestamptz",
+                }
+            )
+
+        return _coerce_filters_to_schema(out, _load_schema_map())
+
+    def _postprocess_clean_and_fill_empty_filters(
+        filters: List[Dict[str, str]],
+        raw_query: str,
+    ) -> List[Dict[str, str]]:
+        """
+        Bos value gelen filters'larda:
+          - Mümkünse query'den value türet.
+          - Türetilemiyorsa anlamsız boş text filtresini temizle.
+        """
+        out: List[Dict[str, str]] = []
+        q = normalize_query(raw_query or "").lower()
+        allow_empty_targets = {
+            ("Ruhsatlar", "SasiNo"),
+            ("Ruhsatlar", "TescilTarihi"),
+            ("Mulkiyetler", "TerkinTarihi"),
+            ("Mulkiyetler", "TerkinSebebi"),
+        }
+        for f in filters:
+            t = str(f.get("table", ""))
+            c = str(f.get("column", ""))
+            typ = str(f.get("type", "")).lower()
+            op = str(f.get("operator", "")).upper()
+            val = str(f.get("value", "")).strip()
+
+            if not val and op in {"LIKE", "=", "IN"}:
+                inferred = _infer_value_for_empty_filter(raw_query, t, c)
+                if inferred:
+                    # Durum kolonu int: aktif/pasif map.
+                    if (t, c) == ("Varliklar", "Durum"):
+                        inf_l = inferred.lower()
+                        if inf_l in {"aktif", "active"}:
+                            inferred = "1"
+                        elif inf_l in {"pasif", "inactive"}:
+                            inferred = "0"
+                    f = {**f, "value": inferred}
+                    val = inferred
+                else:
+                    # Bos value ile filtre anlamsizsa kaldir.
+                    if (t, c) in allow_empty_targets and any(k in q for k in ("sasi", "şasi", "tescil", "terkin", "sonlanma")):
+                        out.append(f)
+                        continue
+                    if typ in {"text", "varchar", "character varying", "", "int", "float", "numeric", "double precision"}:
+                        continue
+
+            out.append(f)
+
+        return _coerce_filters_to_schema(out, _load_schema_map())
+
+    def _postprocess_pattern_fallbacks(
+        filters: List[Dict[str, str]],
+        raw_query: str,
+    ) -> List[Dict[str, str]]:
+        """
+        Sorguda kuvvetli bir desen varsa, retrieval/llm hedefi eksik kalsa bile
+        deterministic target ekler.
+        """
+        q = normalize_query(raw_query or "").lower()
+        out = list(filters)
+
+        def _capture(pattern: str) -> Optional[str]:
+            m = re.search(pattern, q, flags=re.IGNORECASE)
+            if not m:
+                return None
+            v = (m.group(1) or "").strip()
+            return v or None
+
+        v = _capture(r"tapu\s+turu\s+([a-z0-9çğıöşü]+)")
+        if v:
+            _append_if_missing(out, "Tasinmazlar", "TapuTuruAd", "LIKE", v)
+
+        v = _capture(r"varlik\s+tipi\s+([a-z0-9çğıöşü]+)\s+olan")
+        if not v:
+            v = _capture(r"varlik\s+tipi\s+([a-z0-9çğıöşü]+)")
+        if v:
+            _append_if_missing(out, "Varliklar", "TipAdi", "LIKE", v)
+
+        v = _capture(r"durumu\s+([a-z0-9çğıöşü]+)\s+varliklar")
+        if v:
+            mapped = "1" if v in {"aktif", "active"} else ("0" if v in {"pasif", "inactive"} else v)
+            _append_if_missing(out, "Varliklar", "Durum", "=", mapped, "int")
+
+        v = _capture(r"vergi\s+tipi\s+([a-z0-9çğıöşü]+)")
+        if v:
+            _append_if_missing(out, "Vergiler", "VergiTipiAd", "LIKE", v)
+
+        v = _capture(r"garanti\s+tipi\s+([a-z0-9çğıöşü ]+?)\s+olan")
+        if not v:
+            v = _capture(r"garanti\s+tipi\s+([a-z0-9çğıöşü ]+)")
+        if v:
+            _append_if_missing(out, "Garantiler", "GarantiTipiAdi", "LIKE", v)
+
+        v = _capture(r"yapi\s+nizami\s+([a-z0-9çğıöşü]+)\s+olan")
+        if v:
+            _append_if_missing(out, "Imarlar", "YapiNizami", "LIKE", v)
+
+        v = _capture(r"([a-z0-9çğıöşü]+)\s+isimli\s+varlig")
+        if v and ("sozlesme" in q or "sözleşme" in q or "kontrat" in q):
+            _append_if_missing(out, "Sozlesmeler", "Taraf", "LIKE", v)
+
+        # Sayisal desenler
+        m_wc = re.search(r"\b(\d+)\s+den\s+fazla\s+wc", q)
+        if m_wc:
+            _append_if_missing(out, "Yapilar", "WcSayisi", ">", m_wc.group(1), "int")
+        m_at = re.search(r"ana\s+tasinmaz\s+yuz\s+olcumu\s+(\d+)", q)
+        if m_at:
+            op = _derive_comparison_operator(q) or ">"
+            _append_if_missing(out, "Tasinmazlar", "ATYuzOlcumu", op, m_at.group(1), "double precision")
+        # "yuz olcumu 100 metrekareden fazla ..." gibi genel yuzolcumu ifadesi
+        # tasinmaz/arsa baglaminda default olarak ATYuzOlcumu'na yonlendir.
+        m_yuz = re.search(r"yuz\s+olcumu\s+(\d+)", q)
+        if m_yuz and any(w in q for w in ("tasinmaz", "arsa", "gayrimenkul", "varlik")):
+            op = _derive_comparison_operator(q) or ">"
+            # Genel "yuz olcumu" ifadesinde ana tasinmaz alanini tercih et.
+            out = [
+                f
+                for f in out
+                if not (
+                    str(f.get("table", "")) == "Tasinmazlar"
+                    and str(f.get("column", "")) in {"BBBrutYuzOlcumu", "BBNetYuzOlcumu"}
+                )
+            ]
+            _append_if_missing(out, "Tasinmazlar", "ATYuzOlcumu", op, m_yuz.group(1), "double precision")
+
+        # "kileri olan" / "mutfagi olan" gibi sayisal alanlarda implicit > 0
+        if "kileri olan" in q or ("kiler" in q and "olan" in q):
+            _append_if_missing(out, "Yapilar", "KilerSayisi", ">", "0", "int")
+        if "mutfagi olan" in q or ("mutfak" in q and "olan" in q):
+            _append_if_missing(out, "Yapilar", "MutfakSayisi", ">", "0", "int")
+
+        # "5. katta" / "5 katta" -> Yapilar.KatNo
+        m_kat = re.search(r"\b(\d+)\.?\s*katta\b", q)
+        if m_kat:
+            _append_if_missing(out, "Yapilar", "KatNo", "=", m_kat.group(1))
+        elif "katta bulunan" in q:
+            _append_if_missing(out, "Yapilar", "KatNo", "LIKE", "%")
+        # "3 ve daha fazla kat bulunan yapilar" gibi kaliplar
+        m_kat_cmp = re.search(r"\b(\d+)\s+(?:ve\s+)?daha\s+(fazla|az)\s+kat\b", q)
+        if m_kat_cmp and any(w in q for w in ("yapi", "yapilar", "bina", "kat bulunan")):
+            num = m_kat_cmp.group(1)
+            direction = m_kat_cmp.group(2)
+            op = ">=" if direction == "fazla" else "<="
+            _append_if_missing(out, "Yapilar", "BinaToplamKatSayisi", op, num, "int")
+
+        # "göztepede / sancak mahallesinde" gibi yer adlari
+        m_loc = re.search(r"\b([a-z0-9çğıöşü]+)(?:daki|deki|da|de|ta|te)\b", q)
+        if m_loc and any(w in q for w in ("tasinmaz", "varlik", "gayrimenkul", "arsa")):
+            token = m_loc.group(1)
+            geo_types = load_il_ilce_name_types()
+            geo_kind = None
+            for vv in token_variants_for_geo_match(token):
+                if vv in geo_types:
+                    geo_kind = geo_types[vv]
+                    token = vv
+                    break
+            if geo_kind == "il":
+                _append_if_missing(out, "Tasinmazlar", "IlAd", "=", token.capitalize())
+            elif geo_kind == "ilce":
+                _append_if_missing(out, "Tasinmazlar", "IlceAd", "=", token.capitalize())
+            else:
+                _append_if_missing(out, "Tasinmazlar", "Mahalle", "LIKE", token)
+
+        # Coklu domain tarih niyeti: "bakimi ve garantisi gelecek ay bitecek"
+        if ("gelecek ay" in q or "onumuzdeki ay" in q or "önümüzdeki ay" in q) and "bakim" in q and "garanti" in q:
+            next_month = _extract_date_range_intent("onumuzdeki ay") or _extract_date_range_intent(q)
+            if next_month:
+                rng = f"{next_month[0]} AND {next_month[1]}"
+                _append_if_missing(out, "Bakimlar", "SonrakiBakimTarihi", "BETWEEN", rng, "timestamptz")
+                _append_if_missing(out, "Garantiler", "BitisTarihi", "BETWEEN", rng, "timestamptz")
+
+        return _coerce_filters_to_schema(out, _load_schema_map())
+
+    def _final_rule_fallback(raw_query: str) -> List[Dict[str, str]]:
+        """
+        Son emniyet ağı: tüm postprocesslerden sonra hala target boşsa,
+        belirgin kalıplardan deterministic target üret.
+        """
+        q = normalize_query(raw_query or "").lower()
+        out: List[Dict[str, str]] = []
+
+        def cap(p: str) -> Optional[str]:
+            m = re.search(p, q, flags=re.IGNORECASE)
+            return (m.group(1).strip() if m and m.group(1) else None)
+
+        # Tip / kategori kalıpları
+        for patt, tbl, col in [
+            (r"tapu(?:lar)?\s+turu\s+([a-z0-9çğıöşü]+)", "Tasinmazlar", "TapuTuruAd"),
+            (r"varlik(?:lar)?\s+tipi\s+([a-z0-9çğıöşü]+)", "Varliklar", "TipAdi"),
+            (r"vergi(?:ler)?\s+tipi\s+([a-z0-9çğıöşü]+)", "Vergiler", "VergiTipiAd"),
+            (r"garanti(?:ler)?\s+tipi\s+([a-z0-9çğıöşü ]+)", "Garantiler", "GarantiTipiAdi"),
+            (r"mulkiyeti\s+([a-z0-9çğıöşü ]+?)\s+olan(?:lar)?", "Mulkiyetler", "MalikAdSoyad"),
+            (r"terkin\s+sebebi\s+([a-z0-9çğıöşü ]+?)\s+olan(?:lar)?", "Mulkiyetler", "TerkinSebebi"),
+            (r"hisse\s+tipi\s+([a-z0-9çğıöşü ]+?)\s+olan(?:lar)?", "Mulkiyetler", "HisseTipi"),
+            (r"yapi\s+nizami\s+([a-z0-9çğıöşü]+)", "Imarlar", "YapiNizami"),
+        ]:
+            v = cap(patt)
+            if v:
+                _append_if_missing(out, tbl, col, "LIKE", v)
+
+        # Durum aktif/pasif
+        v = cap(r"durum(?:u)?\s+([a-z0-9çğıöşü]+)\s+varliklar")
+        if v:
+            _append_if_missing(
+                out,
+                "Varliklar",
+                "Durum",
+                "=",
+                "1" if v in {"aktif", "active"} else ("0" if v in {"pasif", "inactive"} else v),
+                "int",
+            )
+
+        # Sayısal kalıplar
+        m = re.search(r"ana\s+tasinmaz\s+yuz\s+olcumu\s+(\d+)", q)
+        if m:
+            _append_if_missing(out, "Tasinmazlar", "ATYuzOlcumu", _derive_comparison_operator(q) or ">", m.group(1), "double precision")
+        m = re.search(r"\b(\d+)\s+den\s+fazla\s+wc", q)
+        if m:
+            _append_if_missing(out, "Yapilar", "WcSayisi", ">", m.group(1), "int")
+        if "kileri olan" in q:
+            _append_if_missing(out, "Yapilar", "KilerSayisi", ">", "0", "int")
+        m_bb = re.search(r"\b(\d+)\s+daireden\s+fazla\b", q)
+        if m_bb:
+            _append_if_missing(out, "Yapilar", "BinaToplamBBSayisi", ">", m_bb.group(1), "int")
+
+        # Kat / konum
+        m = re.search(r"\b(\d+)\.?\s*katta\b", q)
+        if m:
+            _append_if_missing(out, "Yapilar", "KatNo", "=", m.group(1))
+        elif "katta bulunan" in q:
+            _append_if_missing(out, "Yapilar", "KatNo", "LIKE", "%")
+        m = re.search(r"kattaki\s+konum(?:u)?\s+([a-z0-9çğıöşü ]+?)\s+olan", q)
+        if m:
+            _append_if_missing(out, "Yapilar", "KattakiKonum", "LIKE", m.group(1).strip())
+
+        # Plaka + şasi
+        m_pl = re.search(r"\b(\d{2}\s*[a-z]{1,3}\s*\d{2,4})\b", q, flags=re.IGNORECASE)
+        if m_pl:
+            plate = re.sub(r"\s+", "", m_pl.group(1)).upper()
+            _append_if_missing(out, "Ruhsatlar", "Plaka", "=", plate, "text")
+            if "sasi" in q or "şasi" in q:
+                _append_if_missing(out, "Ruhsatlar", "SasiNo", "=", "", "text")
+
+        # Lokasyon fallback: il/ilce veya mahalle
+        m_loc = re.search(r"\b([a-z0-9çğıöşü]+)(?:daki|deki|da|de|ta|te)\b", q)
+        if m_loc and any(w in q for w in ("tasinmaz", "varlik", "arsa")):
+            token = m_loc.group(1)
+            geo_types = load_il_ilce_name_types()
+            kind = None
+            for vv in token_variants_for_geo_match(token):
+                if vv in geo_types:
+                    kind = geo_types[vv]
+                    token = vv
+                    break
+            if kind == "il":
+                _append_if_missing(out, "Tasinmazlar", "IlAd", "=", token.capitalize())
+            elif kind == "ilce":
+                _append_if_missing(out, "Tasinmazlar", "IlceAd", "=", token.capitalize())
+            else:
+                _append_if_missing(out, "Tasinmazlar", "Mahalle", "LIKE", token)
+
+        # Çoklu tarih niyeti
+        if ("gelecek ay" in q or "onumuzdeki ay" in q or "önümüzdeki ay" in q) and "bakim" in q and "garanti" in q:
+            dr = _extract_date_range_intent("onumuzdeki ay")
+            if dr:
+                rng = f"{dr[0]} AND {dr[1]}"
+                _append_if_missing(out, "Bakimlar", "SonrakiBakimTarihi", "BETWEEN", rng, "timestamptz")
+                _append_if_missing(out, "Garantiler", "BitisTarihi", "BETWEEN", rng, "timestamptz")
+
+        return _coerce_filters_to_schema(out, _load_schema_map())
+
     if source == "retrieval":
         one = retrieval_based_filter_generate(query)
         filters = [one] if one else []
+        # Retrieval top-1 kolonda kaldiginda ada/parsel/ilce/numeric gibi
+        # acik sinyalleri deterministik sekilde ekleyelim.
+        filters = _augment_filters_from_query(query, _load_schema_map(), filters)
         filters = _postprocess_il_ilce_columns(filters)
+        filters = _postprocess_plate_filters(filters, query)
+        filters = _postprocess_sasi_requested_fields(filters, query)
+        filters = _postprocess_mulkiyet_requested_fields(filters, query)
         filters = _postprocess_tescil_requested_fields(filters, query)
-        return _postprocess_muayene_filters(filters, query)
+        filters = _postprocess_muayene_filters(filters, query)
+        filters = _postprocess_date_domain_filters(filters, query)
+        filters = _postprocess_pattern_fallbacks(filters, query)
+        filters = _postprocess_clean_and_fill_empty_filters(filters, query)
+        return filters or _final_rule_fallback(query)
     if source == "mock":
         filters = llm_filters_generate(query, use_mock=True, debug=debug)
         filters = _postprocess_il_ilce_columns(filters)
+        filters = _postprocess_plate_filters(filters, query)
+        filters = _postprocess_sasi_requested_fields(filters, query)
+        filters = _postprocess_mulkiyet_requested_fields(filters, query)
         filters = _postprocess_tescil_requested_fields(filters, query)
-        return _postprocess_muayene_filters(filters, query)
+        filters = _postprocess_muayene_filters(filters, query)
+        filters = _postprocess_date_domain_filters(filters, query)
+        filters = _postprocess_pattern_fallbacks(filters, query)
+        filters = _postprocess_clean_and_fill_empty_filters(filters, query)
+        return filters or _final_rule_fallback(query)
     filters = llm_filters_generate(query, use_mock=False, debug=debug)
     filters = _postprocess_il_ilce_columns(filters)
+    filters = _postprocess_plate_filters(filters, query)
+    filters = _postprocess_sasi_requested_fields(filters, query)
+    filters = _postprocess_mulkiyet_requested_fields(filters, query)
     filters = _postprocess_tescil_requested_fields(filters, query)
-    return _postprocess_muayene_filters(filters, query)
+    filters = _postprocess_muayene_filters(filters, query)
+    filters = _postprocess_date_domain_filters(filters, query)
+    filters = _postprocess_pattern_fallbacks(filters, query)
+    filters = _postprocess_clean_and_fill_empty_filters(filters, query)
+    return filters or _final_rule_fallback(query)
 
 
 def run_single_query_demo(
