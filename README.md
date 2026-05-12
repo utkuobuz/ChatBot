@@ -1,7 +1,19 @@
 
-# Calistirma Adimlari
+# ara_katman (NL2SQL ara katman)
 
-Bu dosya projeyi sifirdan ayaga kaldirmak ve test etmek icin adim adim rehberdir.
+Schema-bilincinde soru normalizasyonu, E5 tablo/kolon retrieval, margin gate ve `hedef_filtre_pipeline` ile filtre/SQL uretimini kapsayan ara katman kodu.
+
+**Bu README:** Kurulum ve calistirma adimlari, mimari karar notlari ve kod/dosya rehberi tek dosyada toplanmistir.
+
+## Icindekiler
+
+- [Calistirma ve kurulum](#calistirma-ve-kurulum)
+- [Mimari kararlar](#mimari-kararlar)
+- [Kod ve dosya rehberi](#kod-ve-dosya-rehberi)
+
+## Calistirma ve kurulum
+
+Asagidaki adimlar projeyi sifirdan ayaga kaldirmak ve test etmek icin adim adim rehberdir.
 
 ---
 
@@ -12,8 +24,8 @@ Github'dan indirip calistirmak icin tek seferlik adimlar:
 ### Windows (PowerShell)
 
 ```powershell
-git clone https://github.com/busraminal/sqlcoder.git
-cd sqlcoder
+git clone https://github.com/Biriz-Yazilim/Chatbot.git
+cd Chatbot
 python -m venv .venv
 .venv\Scripts\activate
 pip install --upgrade pip
@@ -25,8 +37,8 @@ python scripts\run_tests.py
 ### macOS / Linux (bash)
 
 ```bash
-git clone https://github.com/busraminal/sqlcoder.git
-cd sqlcoder
+git clone https://github.com/Biriz-Yazilim/Chatbot.git
+cd Chatbot
 python3 -m venv .venv
 source .venv/bin/activate
 pip install --upgrade pip
@@ -44,8 +56,8 @@ Bu bolum, projeyi ilk kez kuracak kisi icin en pratik akisi verir.
 ### A) Projeyi indir
 
 ```bash
-git clone https://github.com/busraminal/sqlcoder.git
-cd sqlcoder
+git clone https://github.com/Biriz-Yazilim/Chatbot.git
+cd Chatbot
 ```
 
 ### B) Python ortami kur
@@ -104,7 +116,7 @@ Bu terminal acik kalir. Diger komutlari ikinci terminalde calistir.
 #### Windows (PowerShell)
 
 ```powershell
-cd <proje_klasoru>\sqlcoder
+cd <proje_klasoru>\Chatbot
 .venv\Scripts\activate
 python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
@@ -112,7 +124,7 @@ python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 #### Linux / RunPod
 
 ```bash
-cd /workspace/sqlcoder
+cd /workspace/Chatbot
 source .venv/bin/activate
 python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
@@ -124,12 +136,12 @@ Swagger: `http://127.0.0.1:8000/docs`
 Ayni makinede ayri terminalde (Ollama acikken):
 
 ```bash
-cd /workspace/sqlcoder
+cd /workspace/Chatbot
 source .venv/bin/activate
-python scripts/sql_pipeline.py --source llm --output targets -q "Ankarada bulunan araclarimi getir"
-python scripts/sql_pipeline.py --source llm --output targets -q "muayene tarihi biten araclarimi getir"
-python scripts/sql_pipeline.py --source llm --output targets -q "06dt0790 plakali aracimin tescil tarihini nedir"
-python scripts/sql_pipeline.py --source llm --output targets -q "Bakim tipi yillik bakim olan bakimlari getir"
+python -m app.services.hedef_filtre_pipeline --source llm --output targets -q "Ankarada bulunan araclarimi getir"
+python -m app.services.hedef_filtre_pipeline --source llm --output targets -q "muayene tarihi biten araclarimi getir"
+python -m app.services.hedef_filtre_pipeline --source llm --output targets -q "06dt0790 plakali aracimin tescil tarihini nedir"
+python -m app.services.hedef_filtre_pipeline --source llm --output targets -q "Bakim tipi yillik bakim olan bakimlari getir"
 ```
 
 ### G) Sik sorunlar
@@ -324,15 +336,14 @@ curl -Method POST http://127.0.0.1:8000/normalize-and-embed `
 
 ## 7) Scriptler
 
-`scripts/` klasoru sadelestirildi; 4 ana script + 1 arsiv klasoru:
+`scripts/` klasorundeki ana araclar:
 
 | Script | Amac |
 |---|---|
 | `scripts/run_tests.py` | Interaktif tester (soru yaz -> tablo/kolon cevabi) |
-| `scripts/evaluate.py` | Gold set (348 soru) uzerinde retrieval degerlendirmesi |
-| `scripts/sql_pipeline.py` | Filter + SQL + dogrulama tek dosyada |
-| `scripts/build_finetune_dataset.py` | NL-SQL fine-tune dataseti uretir (JSONL) |
-| `scripts/_archive/` | Eski asama_1..4 dosyalari (tarihce amacli) |
+| `scripts/evaluate.py` | Gold retrieval metrikleri; `analyze-json`, `gold-diff`, `custom-questions` alt komutlari |
+| `app/services/hedef_filtre_pipeline.py` | Filter + SQL + dogrulama tek modulde |
+| `scripts/build_finetune_dataset.py` | NL-SQL JSONL; ayrica `targets` alt komutu ile filtre hedefi (messages) JSONL |
 
 Ornekler:
 
@@ -343,17 +354,21 @@ python scripts\evaluate.py
 # Sadece Level 2 sorulari
 python scripts\evaluate.py --level 2
 
+# Once --output-json ile rapor alindiysa ozet
+python scripts\evaluate.py analyze-json data\eval_report.json
+
 # SQL pipeline demosu (mock LLM)
-python scripts\sql_pipeline.py --mock
+python app\services\hedef_filtre_pipeline.py --mock
 
 # SQL pipeline gercek Ollama ile (OLLAMA_URL, OLLAMA_MODEL .env'de)
-python scripts\sql_pipeline.py
+python app\services\hedef_filtre_pipeline.py
 
 # Fine-tune JSONL ureticisi
 python scripts\build_finetune_dataset.py --input-set all --variants-per-query 3 --use-mock
+python scripts\build_finetune_dataset.py targets --dedup --single-out data\finetune_targets_all.jsonl
 ```
 
-Not: Uretim hatti `app/services/sorgu_hatti.py` icinden akar (normalize -> embedding -> retrieval -> gate -> kolon secimi).
+Not: Uretim hatti `app/services/retrieval.py` icindedir (normalize → embed → tablo/kolon skoru → margin gate → kota).
 
 ---
 
@@ -389,7 +404,7 @@ python scripts\run_tests.py --set noisy_20
 python scripts\evaluate.py
 
 # SQL pipeline (mock)
-python scripts\sql_pipeline.py --mock
+python app\services\hedef_filtre_pipeline.py --mock
 
 # API
 uvicorn app.main:app --reload
@@ -400,9 +415,146 @@ del app\cache\schema_index_cache.json
 
 
 
-# Kod Aciklamasi (Detayli)
+## Mimari kararlar
 
-Bu dosya; projenin nasil calistigini, hangi dosyanin ne isi yaptigini, hangi
+Asagidaki maddeler NL2SQL ara katmaninin tasarim kararlarinin ozetidir.
+
+### Sorun 1: Yazim hatali kullanici sorgusunu anlama (Busra)
+#### Cozum yaklasimi
+1. Spell correction (kutuphane/model tabanli)
+2. Embedding ile normalize etme
+3. LLM ara katmani (query rewrite)
+4. (Opsiyonel) Speech-to-Text
+
+#### Karar
+- Once spell correction uygulanacak.
+- Ardindan sorgu embedding + LLM rewrite katmanina gonderilecek.
+
+---
+
+### Sorun 2: Dogru tabloyu bulma (retrieval optimizasyonu) (Utku + Dogukan + Busra)
+#### Cozum yaklasimi
+1. Tablo bazli embedding olusturma
+2. Kolon + tablo description embedding ekleme
+3. Word-level yerine sentence-level embedding kullanma
+
+#### Parametre
+- Kucuk DB: `1 tablo = 1 embedding`
+- Buyuk DB: tablo embedding + kolon/aciklama embedding ayri tutulur
+
+#### Karar
+- Ayirt edici ve unique description'larla embedding uretilecek.
+
+---
+
+### Sorun 3: Sorgu kac tabloyla ilgili?
+#### Cozum yaklasimi
+1. Similarity score threshold (margin gate)
+2. Fallback: multi-table join mode
+
+#### Parametre
+- Threshold: `0.75-0.85` (ilk tahmin)
+- Dusuk threshold -> recall artar (daha fazla tablo gelir)
+- Yuksek threshold -> precision artar (daha az ama daha isabetli tablo gelir)
+
+#### Karar
+- Margin gate kullanilacak.
+- **Kalibrasyon (2026-04-21):** 348 sorudaki gold set uzerinde 0.10-0.80 sweep sonucu **threshold = 0.30** secildi. Detay: `data/EVAL_REPORT.md`.
+- **Sinonim bakimi (2026-04-21):** Eski hardcoded `TABLE_HINTS`, `HUMAN_TABLE_KEYWORDS`, `COLUMN_HINTS`, `HUMAN_COLUMN_KEYWORDS` sozlukleri `schema.json` icine tasindi. Her tablo/kolon kendi `hints` (tek-kelime token overlap) ve `phrases` (substring match) alanlarini tasiyor; ayri iki alan tutularak eski kalibrasyon (bir terim iki sozlukte olursa iki boost) bire-bir korundu. Boylece domain uzmani kod acmadan sinonim ekleyebilir.
+
+---
+
+### Sorun 4: Dogru kolonlari secme
+#### Cozum yaklasimi
+1. Secilen tablonun kolon embedding'leri karsilastirilir
+2. Top-k kolon secilir
+
+#### Parametre
+- Top-k: `3-7`
+- Basit/kisa sorgu: `k=3`
+- Kompleks sorgu: `k>=5`
+
+#### Karar
+- Yalnizca secilen tabloya ait kolonlar degerlendirilecek.
+- **Per-table quota (2026-04-21):** top-10 pencerede top-3 tablonun her biri icin en az 2 kolon garantisi eklendi. Gerekce: margin gate bazen gercek ikinci tabloyu top-3'te birakiyordu; global skor siralamasi tek bir tablonun kolonlarini domine ediyordu. Sonuc: ColRecall %75.29 -> **%77.83** (L3 +4.60). `apply_per_table_quota()` @ `app/services/retrieval.py`.
+
+---
+
+### Sorun 5: Kolon tipine gore filtre uretme
+#### Cozum yaklasimi
+1. Schema metadata tutulur (`int`, `text`, `date`)
+2. LLM'e structured prompt verilir
+
+#### Ornek tip-operator eslemesi
+- `int` -> `=, >, <`
+- `text` -> `LIKE`
+- `date` -> `BETWEEN`
+
+#### Karar
+- LLM, kolon tipine gore filtre uretmeli.
+
+---
+
+### Sorun 6: LLM secimi ve fine-tune
+#### Cozum yaklasimi
+1. SQL generation'da guclu bir base model secimi
+2. Domain'e uygun fine-tune dataset hazirlanmasi
+
+#### Dataset icerigi
+- NL -> SQL pair'leri
+- Ambiguous/edge-case ornekleri
+
+#### Parametre
+- Minimum dataset: `10K`
+- Hedef: `15K+`
+
+#### Karar
+- Domain-specific fine-tune yapilacak.
+- **Embedding modeli kalibrasyonu (2026-04-21):** e5-small ve e5-base karsilastirildi.
+  - e5-small: ALL Table@1 **98.28%**, ColRecall **88.27%**, latency 307 ms
+  - e5-base:  ALL Table@1 97.13%, ColRecall 89.22%, latency 607 ms (2x)
+  - e5-base %1 ColRecall kazanci icin latency iki katina cikiyor ve L1 Table@1 -2.58 puan regrese ediyor. **e5-small'da kalindi.**
+
+---
+
+### Sorun 7: SQL query olusturma
+#### Cozum yaklasimi
+1. Girdi: `(table, column, operator, value)`
+2. Template-based + LLM hybrid uretim
+
+#### Karar
+- Structured -> SQL generation pipeline uygulanacak.
+- **Retrieval-bagli SQL uretimi (2026-04-21):** `app/services/hedef_filtre_pipeline.py` icindeki `retrieval_based_filter_generate()` retrieval'in top-1 tablo+kolon ciktisini kullanir; value ve operator sorgudan regex ile cikarilir (tirnak, sayi, yil, "ustu/alti/sonra/once" ipuclari). LLM/Ollama opsiyonel, CLI bayragi `--source {retrieval|mock|llm}`. Demo: 8 sorgudan 6'sinda mukemmel SQL, 2'sinde safe fallback (reject). Tip-bazli SQL quoting var (int/float literal, text tirnakli).
+
+---
+
+### Sorun 8: Sonuc dogrulama
+#### Cozum yaklasimi
+1. Query validation (syntax + execution test)
+2. LLM self-check (chain-of-thought olmadan)
+3. Fallback: daha basit query uretimi
+
+#### Karar
+- Execution-based validation zorunlu.
+
+---
+
+### Sorun 9: Schema index cache invalidation (2026-04-21)
+#### Sorun
+- Onceki cache key "v5|embedding_sig|mtime_seconds|size" idi.
+- Schema.json'a yeni `hints`/`phrases` alanlari eklendikten sonra retrieval olcumleri yaniltici sekilde dustu; fresh (silinmis) cache ile ayni setup %10+ daha yuksek skor verdi.
+- Sebep: Python lru_cache ile disk cache'in kombinasyonu + mtime_seconds'in gecici olarak ayni kalabilmesi stale okumalara yol aciyordu.
+
+#### Karar
+- Cache key **schema.json icerik sha256 hash'i** uzerine kuruldu (`v6` prefix).
+- Tek byte'lik schema degisikligi bile farkli bir key uretir, cache her zaman tutarli davranir. Maliyet: ~1 ms (schema ~30 KB).
+- `warm_schema_index(force_rebuild=True)` ayrica tum lru_cache'leri siferlamek icin guncellendi.
+
+---
+
+## Kod ve dosya rehberi
+
+Asagidaki bolum; projenin nasil calistigini, hangi dosyanin ne isi yaptigini, hangi
 fonksiyonun kimi cagirdigini, veri akisinin nerden nereye gittigini adim adim
 anlatir. Ozellikle `scripts/run_tests.py` uzerinden baslayip **tum zinciri**
 takip eden bir rehberdir.
@@ -420,18 +572,21 @@ ara_katman/
 │   ├── cache/                  <- Embedding cache (otomatik uretilir, git'e gitmez)
 │   └── services/               <- Uretim kodu (import'lanan modüller)
 │       ├── normalizasyon.py    <- Yazim hatasi duzeltme
-│       ├── embedding.py        <- Vektor uretimi (E5 veya hash)
-│       ├── retrieval.py        <- Schema indexleme, tablo/kolon skorlama
-│       └── sorgu_hatti.py      <- Pipeline: normalize -> embed -> retrieval -> gate
+│       ├── retrieval.py        <- Embedding + schema index + skor + run_query_pipeline
+│       └── hedef_filtre_pipeline.py  <- Filter + SQL + dogrulama
 │
 ├── scripts/                    <- CLI araclari
 │   ├── run_tests.py            <- Interaktif tester (INSANIN KULLANDIGI)
-│   ├── evaluate.py             <- Gold set degerlendirici
-│   ├── sql_pipeline.py         <- Filter + SQL + dogrulama
-│   ├── build_finetune_dataset.py <- NL-SQL JSONL ureticisi
-│   └── _archive/               <- Eski deney scriptleri (asama_1..4)
+│   ├── evaluate.py             <- Gold eval + analyze-json / gold-diff / custom-questions
+│   ├── build_finetune_dataset.py <- NL-SQL + `targets` ile hedef JSONL
+│
+├── finetune/
+│   └── train_qwen_targets.py   <- Unsloth SFT; `FT_OUT_DIR` (varsayilan: ft_artifacts/)
+│
+├── ft_artifacts/                 <- LoRA ciktisi: adapter + tokenizer + Modelfile (Ollama)
 │
 ├── data/
+│   ├── synthetic_questions_10k.json <- 10k kolon (expected_targets) + 10k tablo (sql_query) tek dosyada
 │   ├── test_soruları.json      <- 348 etiketli soru (gold set)
 │   ├── eval_report.json        <- evaluate.py ciktisi (JSON)
 │   └── EVAL_REPORT.md          <- evaluate.py ciktisi (insan okur)
@@ -439,10 +594,7 @@ ara_katman/
 ├── requirements.txt            <- Python bagimliliklari
 ├── .env.example                <- .env icin ornek
 ├── .gitignore                  <- Git'e gitmemesi gerekenler
-├── README.md                   <- Proje ozeti
-├── CALISTIRMA.md               <- Adim adim kurulum/calistirma
-├── DECISIONS.md                <- Mimari kararlar (hangi threshold vb.)
-└── KOD_ACIKLAMA.md             <- Bu dosya
+└── README.md                   <- Kurulum, mimari kararlar, kod rehberi (tek dosya)
 ```
 
 ---
@@ -679,7 +831,7 @@ Etkisi:
 
 ---
 
-## 2.E) SQL Pipeline (sql_pipeline.py)
+## 2.E) SQL Pipeline (hedef_filtre_pipeline.py)
 
 NL sorgudan uretilen SQL nasil dogrulaniyor:
 
@@ -692,11 +844,11 @@ NL sorgudan uretilen SQL nasil dogrulaniyor:
                ▼
 ┌─────────────────────────────┐
 │ llm_filter_generate()       │
-│  ├─ _candidate_schema_map   │  (prompt'u kismaltmak icin aday tablolar)
+│  ├─ _embedding_llm_schema_and_hints │  (embedding: 2-3 tablo + kolon skoru JSON)
 │  ├─ Ollama HTTP POST        │
 │  │    model=qwen2.5:7b      │
 │  │    format=json           │
-│  ├─ _try_parse_json_object  │
+│  ├─ _try_parse_json_value   │
 │  └─ _coerce_filter_to_schema│  (fuzzy: halusinasyonu schema'ya sabitler)
 └──────────────┬──────────────┘
                │
@@ -831,6 +983,9 @@ NL -> SQL pair'lerinin JSONL'e yazilma akisi:
 └──────────────────────────────┘
 ```
 
+**Hedef (filtre) JSONL:** Gold table/column dosyalarindan chat `messages` formati:  
+`python scripts/build_finetune_dataset.py targets --help`
+
 ---
 
 ## 2.H) run_tests.py Uc Modu
@@ -881,7 +1036,7 @@ run_set _print_  run_interactive
 
 **Bagli oldugu modüller:**
 - `app.models` (istek/cevap tipleri)
-- `app.services.sorgu_hatti.run_query_pipeline` (tum is burada)
+- `app.services.retrieval.run_query_pipeline` (tum is burada)
 - `app.services.retrieval.warm_schema_index` (cache isitma)
 
 ---
@@ -937,27 +1092,13 @@ sozluklerdir; yeni terim eklenecekse buralara yazilir.
 
 ---
 
-### 3.4 `app/services/embedding.py` — Vektor uretimi
+### 3.4 Embedding (`retrieval.py` icinde)
 
-**Dis api:**
-
-- `embed_text(text) -> (provider, model, vector)` — pipeline kullanir.
-- `embed_text_local(text) -> vector` — retrieval kullanir (sadece vektor).
-- `get_local_embedding_signature() -> str` — cache anahtari uretir.
-
-**Ic mantik:**
-
-- `.env` icindeki `EMBEDDING_PROVIDER` ve `LOCAL_EMBEDDING_MODE` degerlerine gore iki mod:
-  1. **semantic (varsayilan):** `sentence-transformers` ile `intfloat/multilingual-e5-small` modelini yukler, E5'in bekledigi gibi `"query: ..."` prefix ekler, normalize edilmis vektor doner.
-  2. **hash (fallback):** `sha256`-tabanli bir hash projection. Model indirilmeden calisir, kalite dusuk; ama agir bagimlilik olmadan proje calissin diye var.
-
-- `@lru_cache(maxsize=1)` ile model bir kez yuklenir; sonraki cagrilar ayni nesneyi kullanir.
+`embed_text`, `embed_text_local`, `get_local_embedding_signature` artik `retrieval.py` dosyasinin basinda; ayri `embedding.py` yok. Mantik ayni: `.env` ile semantic (E5) veya hash fallback.
 
 ---
 
-### 3.5 `app/services/retrieval.py` — Schema index + skorlama (ASIL BEYIN)
-
-Bu dosya iki is yapar:
+### 3.5 `app/services/retrieval.py` — Schema index + skorlama + `run_query_pipeline`
 
 #### A) Schema indexleme (bir kereye mahsus)
 
@@ -1001,9 +1142,7 @@ Schema buyurse bakim yuku olur; ileride `schema.json` icine gomulmesi tartisiliy
 
 ---
 
-### 3.6 `app/services/sorgu_hatti.py` — Uretim pipeline'i
-
-En onemli dosyalardan biri. FastAPI ve run_tests.py buradan gecer.
+### 3.6 `run_query_pipeline` (ayni dosyada)
 
 ```python
 MARGIN_GATE_THRESHOLD = 0.30   # gold set sweep ile secilen esik
@@ -1013,18 +1152,13 @@ def decide_table_mode(top_tables, threshold) -> (mode, margin, selected):
 
 def run_query_pipeline(user_query) -> NormalizeAndEmbedResponse:
     1. normalize_query(user_query)            # normalizasyon.py
-    2. embed_text(normalized)                  # embedding.py
+    2. embed_text(normalized)                  # retrieval.py
     3. score_tables(normalized, total_tables)  # retrieval.py -> sirali liste
-    4. decide_table_mode(top_tables)           # margin gate
+    4. decide_table_mode(top_tables)           # retrieval.py (margin gate)
     5. score_columns(normalized, total_columns, selected_tables, effective_top1)
     6. NormalizeAndEmbedResponse(...) doner
 ```
 
-Hemen her seyin bir araya geldigi orkestra-sefi burasi.
-
----
-
-### 3.7 `scripts/run_tests.py` — INTERAKTIF TESTER (ozellikle detayli)
 
 Bu script "insanca deneme" amaciyla yazildi. Uc moddan biri calisir:
 
@@ -1135,10 +1269,10 @@ parser.add_argument("--set", choices=[...])
 ```
 run_tests.py
   └─ from app.main import normalize_and_embed
-       └─ from app.services.sorgu_hatti import run_query_pipeline
+       └─ from app.services.retrieval import run_query_pipeline
             ├─ from app.services.normalizasyon import normalize_query
             │    └─ from app.services.retrieval import load_schema_terms
-            ├─ from app.services.embedding import embed_text
+            ├─ from app.services.retrieval import embed_text
             │    └─ sentence-transformers / hash fallback
             └─ from app.services.retrieval import
                  ├─ get_schema_item_counts
@@ -1165,25 +1299,31 @@ Yani `run_tests.py`, tek satir `normalize_and_embed(...)` cagrisi ile **tum** no
 - `--sweep` argumani ile ayni turdan uretilen `top_tables`'lari birden fazla threshold icin post-hoc yeniden degerlendirir. Bu sayede ayni modeli tekrar tekrar calistirmadan threshold sweep yapar.
 - Cikti: konsola tablo + `data/eval_report.json` + (isterse) kacan sorular listesi.
 
+**Alt komutlar (ilk CLI argumani):**
+
+- `analyze-json <dosya.json>` — `evaluate.py --output-json` ile uretilmis raporun ozet istatistikleri.
+- `gold-diff` — Gold dosyada soru soru beklenen vs gelen tablo/kolon/margin (eski `gold_diff.py`).
+- `custom-questions` — Gomulu ozel soru listesiyle `_generate_filters` raporu (`EVAL_SOURCE` ortam degiskeni).
+
 ---
 
-### 3.9 `scripts/sql_pipeline.py` — Filter + SQL + Dogrulama
+### 3.9 `app/services/hedef_filtre_pipeline.py` — Filter + SQL + Dogrulama
 
-Uc adim tek dosyada:
+Uc adim tek modulde (`app/services/hedef_filtre_pipeline.py`):
 
 1. **`llm_filter_generate(query, use_mock=False)`** — Ollama'ya HTTP POST edip structured filter ister (`{table, column, type, operator, value}`). Ollama kapaliysa / mock moddaysa `mock_llm_filter_generate` kullanilir. `_coerce_filter_to_schema` fuzzy match ile LLM'in verdigi isimleri schema'ya sabitler (halüsinasyon koruma).
 2. **`generate_sql(filter_info)`** — deterministik olarak `SELECT * FROM T WHERE C op V;` uretir. `LIKE` icin `'%...%'`, `BETWEEN` icin `BETWEEN a AND b`.
 3. **`validate_and_finalize_sql(sql, filter_info)`** — `validate_sql` + `_looks_reasonable` + (opsiyonel) SQLite execution. Invalid ise `fallback_sql` dondurur.
 
-CLI demo: `python scripts/sql_pipeline.py --mock` → 3 ornek sorguyu uctan uca gosterir.
+CLI demo: `python -m app.services.hedef_filtre_pipeline --mock` → 3 ornek sorguyu uctan uca gosterir.
 
-**Kimler import eder:** `build_finetune_dataset.py`.
+**Kimler import eder:** `app/main.py` (`_generate_filters`), `scripts/evaluate.py` (`custom-questions` modu), `scripts/build_finetune_dataset.py`.
 
 ---
 
 ### 3.10 `scripts/build_finetune_dataset.py` — JSONL uretici
 
-NL->SQL fine-tune verisi olusturur. Akis:
+**NL-SQL modu (varsayilan):** `python scripts/build_finetune_dataset.py --input-set ...`
 
 - `TEST_SETS` veya holdout setinden baslangic sorgulari.
 - Her sorgu icin `generate_edgecase_variants` ile typo'lu varyantlar uretir.
@@ -1195,13 +1335,13 @@ NL->SQL fine-tune verisi olusturur. Akis:
 
 Format: `{"prompt": "<nl soru>", "completion": "<sql>;"}`.
 
+**`targets` alt komutu:** Varsayilan girdi `data/synthetic_questions_10k.json` (`column_questions` + `table_questions`). Chat fine-tune icin `messages` JSONL (`python scripts/build_finetune_dataset.py targets --help`). Iki ayri JSON icin `--table-json` / `--column-json`. Eski iki dosyayi tekrar uretmek: `python scripts/merge_synthetic_10k.py`.
+
 ---
 
-### 3.11 `scripts/_archive/` — Eski deney scriptleri
+### 3.11 Eski asama scriptleri
 
-asama_1..4 dosyalari tarihsel amacli saklandi; uretim hattinda kullanilmiyor.
-Ici deney notlari ve tarihsel metrik raporlariyla dolu; yeni katki yaparken
-okumak gerekebilir ama import edilmez.
+`scripts/_archive/` ve icindeki asama_1..4 dosyalari repodan kaldirildi; eski deney koduna ihtiyac varsa git gecmisine bakin.
 
 ---
 
@@ -1220,7 +1360,7 @@ Ne oluyor, adim adim:
 
 2. **`app/main.py:normalize_and_embed`** → `run_query_pipeline(query)`.
 
-3. **`app/services/sorgu_hatti.py:run_query_pipeline`**:
+3. **`app/services/retrieval.py:run_query_pipeline`**:
 
    a. `normalize_query("bakumı yapılan varliklarimi listel")` →
       `"bakimi yapilan varliklarimi listele"`
@@ -1273,23 +1413,23 @@ Top kolonlar:
 
 ```
 run_tests.py       ───┐
-evaluate.py        ───┼──> app.main.normalize_and_embed ──> sorgu_hatti.run_query_pipeline
-build_finetune_*.py ──┤                                          │
+evaluate.py        ───┼──> app.main.normalize_and_embed ──> retrieval.run_query_pipeline
+build_finetune_dataset.py ──┤                                          │
                       │                                          ├──> normalizasyon.normalize_query
                       │                                          │        └──> retrieval.load_schema_terms
                       │                                          ├──> embedding.embed_text
                       │                                          ├──> retrieval.score_tables
                       │                                          │        └──> embedding.embed_text_local
-                      │                                          ├──> sorgu_hatti.decide_table_mode
+                      │                                          ├──> retrieval.decide_table_mode
                       │                                          └──> retrieval.score_columns
                       │                                                   └──> embedding.embed_text_local
                       │
-                      └──> sql_pipeline.llm_filter_generate (Ollama)
+                      └──> hedef_filtre_pipeline.llm_filter_generate (Ollama)
                              ├──> retrieval.score_tables  (schema map aday indirme)
                              └──> _coerce_filter_to_schema
 ```
 
-Ve `sql_pipeline.generate_sql` + `validate_and_finalize_sql` stringler uzerinde calisir; baska modul cagirmaz.
+Ve `hedef_filtre_pipeline.generate_sql` + `validate_and_finalize_sql` stringler uzerinde calisir; baska modul cagirmaz.
 
 ---
 
@@ -1305,11 +1445,11 @@ Yok, cünkü `normalize_and_embed` bir Python fonksiyonu; FastAPI decorator'u on
 
 **S: `threshold=0.30` nerede kullaniliyor?**
 
-`app/services/sorgu_hatti.py:MARGIN_GATE_THRESHOLD`. `decide_table_mode`'un default argumani. Calibration sonucu secildi (bkz. `data/EVAL_REPORT.md`).
+`app/services/retrieval.py:MARGIN_GATE_THRESHOLD`. `decide_table_mode`'un default argumani. Calibration sonucu secildi (bkz. `data/EVAL_REPORT.md`).
 
 **S: E5 modeli indirilemezse?**
 
-`embedding.py:_load_sentence_transformer()` model yukleyemezse `None` doner → hash fallback devreye girer (`_local_embedding`). Kalite dusuk ama sistem ayakta kalir.
+`retrieval.py:_load_sentence_transformer()` model yukleyemezse `None` doner → hash fallback devreye girer (`_local_embedding`). Kalite dusuk ama sistem ayakta kalir.
 
 **S: Boost sozluklerini nereye ekleyeyim?**
 
@@ -1325,7 +1465,7 @@ Ileride `schema.json` icine tasinacak (tech-debt).
 |---|---|
 | Yeni tablo eklemek | `app/schema.json` + gerekirse `retrieval.py:TABLE_HINTS` |
 | Yeni typo eslemesi | `app/services/normalizasyon.py:TYPO_MAP` |
-| Threshold degistirmek | `app/services/sorgu_hatti.py:MARGIN_GATE_THRESHOLD` |
+| Threshold degistirmek | `app/services/retrieval.py:MARGIN_GATE_THRESHOLD` |
 | Kolon sinonimi | `retrieval.py:HUMAN_COLUMN_KEYWORDS` |
 | Yeni endpoint | `app/main.py` |
 | Farkli embedding modeli | `.env` icinde `LOCAL_EMBEDDING_MODEL` |

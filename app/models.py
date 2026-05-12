@@ -88,10 +88,6 @@ class QASetRequest(BaseModel):
     """Swagger'dan soru set etmek icin istek modeli."""
 
     query: str = Field(..., min_length=1, description="Kullanici sorusu")
-    source: str = Field(
-        default="llm",
-        description="Filter uretim kaynagi: llm | mock | retrieval",
-    )
     debug: bool = Field(
         default=False,
         description="LLM debug loglarini ac (olasi ham parse bilgisi)",

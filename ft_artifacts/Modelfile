@@ -1,3 +1,4 @@
 FROM qwen2.5:7b
-ADAPTER /workspace/ft_artifacts/adapter_model.safetensors
+# Bu dosyayla ayni klasorde calistirin: ollama create ... -f Modelfile
+ADAPTER ./adapter_model.safetensors
 PARAMETER temperature 0

@@ -1,35 +1,19 @@
 """
-Retrieval katmani (ana beyin).
+Semantic retrieval + embedding + sorgu boru hatti (tek modul).
 
-Bu dosya uc sey yapar:
+Onceki ayri dosyalar burada birlestirildi:
+  - embedding.py   : embed_text, embed_text_local, get_local_embedding_signature
+  - geo_tr.py      : il/ilce tokenlari ve query_touches_geo_name
+  - sorgu_hatti.py : run_query_pipeline (normalize -> embed -> skor -> gate)
 
-1) Schema indexleme:
-   - schema.json -> her tablo + her kolon icin embedding uret
-   - Sonucu app/cache/schema_index_cache.json'a yaz
-   - Cache key: schema mtime + embedding model imzasi -> schema degisince
-     otomatik invalidate
-
-2) Boost sozlukleri (semantic + lexical'in yetmedigi yerde elle destek):
-   - Sinonimler artik schema.json icindeki `synonyms` alanlarindan
-     yuklenir. Tek kelimelik girisler rule_boost'a (token overlap),
-     coklu kelimeli girisler human_phrase_boost'a (substring) gider.
-   - contextual_table_boost / contextual_column_boost : kurgulu ozel
-     durumlar (hala kodda, nadir ama ince ayar gerektiren kombinasyonlar).
-
-3) Skorlama:
-   - score_tables(normalized_query, top_k) -> siralanmis tablolar
-   - score_columns(normalized_query, top_k, top_table_names, top_table_name)
-     -> siralanmis kolonlar (secili tablolara prim veriliyor)
-
-Dis api (pipeline bunu kullaniyor):
-  - warm_schema_index()
-  - get_schema_item_counts()
-  - load_schema_terms()            (normalizasyon.py kullanir)
-  - score_tables()
-  - score_columns()
+Asil API:
+  - run_query_pipeline(user_query) -> NormalizeAndEmbedResponse
+  - score_tables / score_columns / warm_schema_index / load_schema_terms
+  - embed_text (sorgu vektoru + provider bilgisi)
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -37,8 +21,80 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
-from app.services.embedding import embed_text_local, get_local_embedding_signature
-from app.services.geo_tr import query_touches_geo_name
+from app.models import NormalizeAndEmbedResponse, ScoredColumn
+
+
+# ---------------------------------------------------------------------------
+# Embedding (eski app/services/embedding.py)
+# ---------------------------------------------------------------------------
+
+
+def _local_embedding(text: str, dimensions: int = 256) -> List[float]:
+    vector = [0.0] * dimensions
+    tokens = text.split()
+    if not tokens:
+        return vector
+    for token in tokens:
+        digest = hashlib.sha256(token.encode("utf-8")).digest()
+        idx = int.from_bytes(digest[:2], "big") % dimensions
+        sign = 1.0 if digest[2] % 2 == 0 else -1.0
+        weight = 1.0 + (digest[3] / 255.0)
+        vector[idx] += sign * weight
+    norm = sum(v * v for v in vector) ** 0.5
+    if norm > 0:
+        vector = [v / norm for v in vector]
+    return vector
+
+
+def embed_text_local(text: str) -> List[float]:
+    mode = os.getenv("LOCAL_EMBEDDING_MODE", "hash").strip().lower()
+    if mode in {"semantic", "model"}:
+        _, _, vector = _local_semantic_embedding(text)
+        return vector
+    dims = int(os.getenv("LOCAL_EMBEDDING_DIMENSIONS", "256"))
+    return _local_embedding(text, dims)
+
+
+def get_local_embedding_signature() -> str:
+    provider = os.getenv("EMBEDDING_PROVIDER", "local").strip().lower()
+    mode = os.getenv("LOCAL_EMBEDDING_MODE", "hash").strip().lower()
+    model = os.getenv("LOCAL_EMBEDDING_MODEL", "intfloat/multilingual-e5-small").strip()
+    dims = os.getenv("LOCAL_EMBEDDING_DIMENSIONS", "256").strip()
+    if provider in {"local_model", "local-semantic", "localsemantic"} or mode in {"semantic", "model"}:
+        return "local_model|" + model
+    return "local_hash|" + dims
+
+
+@lru_cache(maxsize=1)
+def _load_sentence_transformer():
+    model_name = os.getenv("LOCAL_EMBEDDING_MODEL", "intfloat/multilingual-e5-small")
+    try:
+        from sentence_transformers import SentenceTransformer
+
+        return SentenceTransformer(model_name)
+    except Exception:
+        return None
+
+
+def _local_semantic_embedding(text: str) -> Tuple[str, str, List[float]]:
+    model_name = os.getenv("LOCAL_EMBEDDING_MODEL", "intfloat/multilingual-e5-small")
+    model = _load_sentence_transformer()
+    if model is None:
+        dims = int(os.getenv("LOCAL_EMBEDDING_DIMENSIONS", "256"))
+        return "local", "hash-v1-fallback", _local_embedding(text, dims)
+    prepared = text
+    if "e5" in model_name.lower() and not prepared.startswith("query:"):
+        prepared = "query: " + text
+    vector = model.encode([prepared], normalize_embeddings=True)[0]
+    return "local_model", model_name, [float(x) for x in vector.tolist()]
+
+
+def embed_text(text: str) -> Tuple[str, str, List[float]]:
+    provider = os.getenv("EMBEDDING_PROVIDER", "local").strip().lower()
+    if provider in {"local_model", "local-semantic", "localsemantic"}:
+        return _local_semantic_embedding(text)
+    dims = int(os.getenv("LOCAL_EMBEDDING_DIMENSIONS", "256"))
+    return "local", "hash-v1", _local_embedding(text, dims)
 
 
 TR_ASCII_MAP = str.maketrans(
@@ -51,6 +107,98 @@ TR_ASCII_MAP = str.maketrans(
 
 def to_ascii_lower(text: str) -> str:
     return text.lower().translate(TR_ASCII_MAP)
+
+
+# ---------------------------------------------------------------------------
+# Il / ilce geo yardimcilari (eski app/services/geo_tr.py)
+# ---------------------------------------------------------------------------
+
+
+def _il_ilce_json_path() -> str:
+    base = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
+    return os.path.join(base, "data", "tr_il_ilce_source.json")
+
+
+@lru_cache(maxsize=1)
+def load_il_ilce_tokens() -> frozenset:
+    path = _il_ilce_json_path()
+    tokens: set[str] = set()
+    if os.path.exists(path):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, json.JSONDecodeError):
+            data = None
+        if isinstance(data, list):
+            for prov in data:
+                if not isinstance(prov, dict):
+                    continue
+                name = prov.get("name")
+                if isinstance(name, str) and len(name) >= 2:
+                    tokens.add(to_ascii_lower(name))
+                for d in prov.get("districts") or []:
+                    if isinstance(d, dict):
+                        dn = d.get("name")
+                        if isinstance(dn, str) and len(dn) >= 2:
+                            tokens.add(to_ascii_lower(dn))
+    return frozenset(tokens)
+
+
+@lru_cache(maxsize=1)
+def load_il_ilce_name_types() -> Dict[str, str]:
+    path = _il_ilce_json_path()
+    il_names: set[str] = set()
+    ilce_names: set[str] = set()
+    if os.path.exists(path):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, json.JSONDecodeError):
+            data = None
+        if isinstance(data, list):
+            for prov in data:
+                if not isinstance(prov, dict):
+                    continue
+                name = prov.get("name")
+                if isinstance(name, str) and len(name) >= 2:
+                    il_names.add(to_ascii_lower(name))
+                for d in prov.get("districts") or []:
+                    if isinstance(d, dict):
+                        dn = d.get("name")
+                        if isinstance(dn, str) and len(dn) >= 2:
+                            ilce_names.add(to_ascii_lower(dn))
+    out: Dict[str, str] = {n: "il" for n in il_names}
+    for n in ilce_names:
+        out.setdefault(n, "ilce")
+    return out
+
+
+_LOCATIVE_SUFFIXES = (
+    "dan", "den", "tan", "ten", "da", "de", "ta", "te",
+    "daki", "dakiler", "deki", "dekiler", "taki", "takiler",
+)
+
+
+def token_variants_for_geo_match(token: str) -> Set[str]:
+    t = str(token).strip().lower()
+    out: Set[str] = {t}
+    if len(t) < 4:
+        return out
+    for suf in _LOCATIVE_SUFFIXES:
+        if len(t) > len(suf) + 2 and t.endswith(suf):
+            out.add(t[: -len(suf)])
+    return out
+
+
+def query_touches_geo_name(query_tokens: List[str]) -> bool:
+    geo = load_il_ilce_tokens()
+    if not geo:
+        return False
+    for tok in query_tokens:
+        for v in token_variants_for_geo_match(tok):
+            if v in geo:
+                return True
+    return False
 
 
 def split_identifier(value: str) -> Iterable[str]:
@@ -620,7 +768,7 @@ def score_columns(
               + 0.22 (eger kolonun tablosu == top_table_name)
               + rule_boost_column + human_phrase_column_boost + contextual_column_boost
 
-    Not: sorgu_hatti multi-table modda top_table_name=""  gonderir; boylece
+    Not: run_query_pipeline multi-table modda top_table_name=""  gonderir; boylece
     iki secili tablonun kolonlari esit sanslu yarisir (sadece +0.12 bonusu
     alirlar).
 
@@ -735,3 +883,110 @@ def apply_per_table_quota(
 
     rest_cols = [c for c in sorted_columns if key(c) not in taken]
     return window_cols + rest_cols
+
+
+# ---------------------------------------------------------------------------
+# Tam sorgu boru hatti (eski app/services/sorgu_hatti.py)
+# ---------------------------------------------------------------------------
+
+MARGIN_GATE_THRESHOLD = 0.30
+COLUMN_MARGIN_GATE_THRESHOLD = 0.30
+MIN_COLUMNS_PER_SELECTED_TABLE = 2
+COLUMN_QUOTA_WINDOW = 10
+
+
+def decide_table_mode(
+    top_tables: List[dict],
+    threshold: float = MARGIN_GATE_THRESHOLD,
+) -> Tuple[str, float, List[str]]:
+    if not top_tables:
+        return "single-table", 0.0, []
+    if len(top_tables) == 1:
+        return "single-table", top_tables[0]["score"], [top_tables[0]["name"]]
+
+    margin = top_tables[0]["score"] - top_tables[1]["score"]
+    if margin >= threshold:
+        return "single-table", margin, [top_tables[0]["name"]]
+    return "multi-table", margin, [top_tables[0]["name"], top_tables[1]["name"]]
+
+
+def decide_column_mode(
+    scored_columns: List[dict],
+    threshold: float = COLUMN_MARGIN_GATE_THRESHOLD,
+) -> Tuple[str, float, List[dict]]:
+    if not scored_columns:
+        return "single-column", 0.0, []
+    if len(scored_columns) == 1:
+        return "single-column", float(scored_columns[0]["score"]), [scored_columns[0]]
+
+    margin = float(scored_columns[0]["score"]) - float(scored_columns[1]["score"])
+    if margin >= threshold:
+        return "single-column", margin, [scored_columns[0]]
+    return "multi-column", margin, [scored_columns[0], scored_columns[1]]
+
+
+def _dicts_to_scored_columns(raw: List[dict]) -> List[ScoredColumn]:
+    out: List[ScoredColumn] = []
+    for d in raw:
+        out.append(
+            ScoredColumn(
+                table=str(d["table"]),
+                column=str(d["column"]),
+                type=str(d.get("type", "")),
+                score=float(d["score"]),
+            )
+        )
+    return out
+
+
+def run_query_pipeline(user_query: str) -> NormalizeAndEmbedResponse:
+    """normalize -> embed -> tablo/kolon skorlari + margin gate + kota."""
+    from app.services.normalizasyon import normalize_query
+
+    normalized = normalize_query(user_query)
+    provider, model, embedding = embed_text(normalized)
+    total_tables, total_columns = get_schema_item_counts()
+
+    top_tables, _all_table_names, top_table_name = score_tables(
+        normalized_query=normalized,
+        top_k_tables=total_tables,
+    )
+
+    table_mode, margin, selected_tables = decide_table_mode(top_tables)
+    effective_top_table_name = top_table_name if table_mode == "single-table" else ""
+
+    scored_columns_raw = score_columns(
+        normalized_query=normalized,
+        top_k_columns=total_columns,
+        top_table_names=selected_tables,
+        top_table_name=effective_top_table_name,
+    )
+
+    column_mode, column_margin, selected_raw = decide_column_mode(scored_columns_raw)
+    selected_columns_models = _dicts_to_scored_columns(selected_raw)
+
+    top_columns = scored_columns_raw
+    if MIN_COLUMNS_PER_SELECTED_TABLE > 0 and top_tables:
+        quota_tables = [t["name"] for t in top_tables[:3]]
+        top_columns = apply_per_table_quota(
+            sorted_columns=scored_columns_raw,
+            selected_tables=quota_tables,
+            min_per_table=MIN_COLUMNS_PER_SELECTED_TABLE,
+            window=COLUMN_QUOTA_WINDOW,
+        )
+
+    return NormalizeAndEmbedResponse(
+        original_query=user_query,
+        normalized_query=normalized,
+        provider=provider,
+        model=model,
+        embedding=embedding,
+        top_tables=top_tables,
+        top_columns=top_columns,
+        table_mode=table_mode,
+        margin=round(margin, 6),
+        selected_tables=selected_tables,
+        column_mode=column_mode,
+        column_margin=round(column_margin, 6),
+        selected_columns=selected_columns_models,
+    )

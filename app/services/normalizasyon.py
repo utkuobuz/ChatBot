@@ -21,8 +21,7 @@ import unicodedata
 from difflib import get_close_matches
 from typing import Dict, List
 
-from app.services.geo_tr import load_il_ilce_tokens
-from app.services.retrieval import load_schema_terms
+from app.services.retrieval import load_schema_terms, load_il_ilce_tokens
 
 
 TYPO_MAP = {

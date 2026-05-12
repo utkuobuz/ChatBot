@@ -1,20 +1,53 @@
 """
-SQL Pipeline:
-    structured filter -> SQL uretimi -> dogrulama + fallback
+================================================================================
+HEDEF FILTRE + SQL PIPELINE (tek modul)
+================================================================================
 
-Uc ayri filter uretimi destekler:
-    1) retrieval_based_filter_generate(query)  <- en hizli, LLM gerektirmez
-    2) mock_llm_filter_generate(query)         <- demo/test
-    3) llm_filter_generate(query)              <- Ollama ile gercek LLM
+Bu dosya, dogal dil sorusundan **structured filter** (hedef) listesi ve istenirse
+basit **SELECT ... WHERE** SQL uretimini tek yerde toplar. Projede baska bir
+`sql_pipeline.py` yoktur; API ve scriptler burayi import eder.
 
-Retrieval-based yol, ara katmanin retrieval'ini (score_tables + score_columns)
-kullanip top-1 tablo + kolondan structured filter uretir. Value ve operator
-dogrudan sorgudan regex ile cikarilir; LLM latency'si ve maliyet yok.
+Klasor baglami (kodu bilmeyenler icin):
+  ara_katman/
+    app/
+      schema.json              <- Tum tablo/kolon tipleri (filtreler buraya uyarlanir)
+      main.py                  <- FastAPI; `_generate_filters` buradan cagrilir
+      services/
+        hedef_filtre_pipeline.py  <- BU DOSYA
+        retrieval.py           <- Embedding + geo + skor + run_query_pipeline
+        normalizasyon.py       <- Turkce soru normalize
 
-Akis:
-    retrieval_based_filter_generate(q) -> {"table","column","type","operator","value"}
-    generate_sql(filter_info)          -> "SELECT ... FROM ... WHERE ...;"
-    validate_and_finalize_sql          -> (valid, final_sql)  # fallback dahil
+Uc filter **kaynagi** (hepsi asagida `_generate_filters` icinde secilir):
+
+  1) RETRIEVAL (`source="retrieval"`)
+     - `retrieval_embedding_value_filters`: `run_query_pipeline` + embedding
+       sirali kolonlarda gezinir; sorgudan cikarilabilen value olan kolonlar
+       icin 0..N filtre (tek bos top-1 ile zinciri kirma yok).
+     - `retrieval_based_filter_generate`: geriye uyumluluk; listenin ilki veya {}.
+     - Value bos kalanlar `extract_value_and_operator` + `_augment_filters_from_query`.
+     - LLM yok; hizli, offline uygun.
+
+  2) MOCK (`source="mock"`)
+     - `mock_llm_filter_generate`: Sabit tam cumle -> filtre sozlugu.
+     - Demo, test, CI icin deterministik.
+
+  3) LLM (`source="llm"`)
+     - Normalize + embedding: ust 2-3 tablo ve (mumkunse) tablo basina en yuksek
+       skorlu kolonlar prompt'a JSON olarak eklenir; Ollama filtre value'larini
+       sorudan cikarir. Ek rule-base tohum yok.
+     - `llm_filters_generate` / Ollama: JSON liste, sonra postprocess + semaya zorlama.
+
+Ortak sonraki adimlar (hangi kaynak olursa olsun):
+  - Il/plaka/tarih gibi kurallar: ic fonksiyonlar (`_postprocess_*`)
+  - Bos `value` tamamlama: `_postprocess_clean_and_fill_empty_filters` + `col_patterns`
+
+Dis API (sik kullanilanlar):
+  - `_generate_filters(query, source, debug)` -> List[dict]  hedef listesi
+  - `generate_sql`, `validate_and_finalize_sql`, `llm_filter_generate` (tek filtre)
+
+CLI (proje kokunden):
+  python -m app.services.hedef_filtre_pipeline --source retrieval
+  python -m app.services.hedef_filtre_pipeline --mock
 """
 
 from __future__ import annotations
@@ -32,16 +65,17 @@ from functools import lru_cache
 from typing import Dict, List, Optional, Tuple
 from urllib import error, request
 
-sys.path.append(os.path.dirname(os.path.dirname(__file__)))
-
-from app.services.geo_tr import (
+from app.models import ScoredColumn
+from app.services.normalizasyon import normalize_query
+from app.services.retrieval import (
     load_il_ilce_name_types,
     load_il_ilce_tokens,
+    load_schema_index,
+    run_query_pipeline,
+    score_columns,
+    score_tables,
     token_variants_for_geo_match,
 )
-from app.services.normalizasyon import normalize_query
-from app.services.retrieval import score_tables
-from app.services.sorgu_hatti import run_query_pipeline
 
 
 # ----------------------------------------------------------------------
@@ -55,6 +89,13 @@ TYPE_OPERATOR_MAP: Dict[str, List[str]] = {
     "timestamptz": ["BETWEEN", "=", ">", "<"],
     "date": ["BETWEEN", "=", ">", "<"],
 }
+
+# "ankaradaki", "göztepede" gibi lokatif; tek harf+kisa ek "ada" kelimesinde
+# yanlis eslesme yapmamak icin kok en az 2 karakter.
+_LOKATIF_YER_RX = re.compile(
+    r"\b([a-z0-9çğıöşü]{2,})(?:daki|deki|da|de|ta|te)\b",
+    flags=re.IGNORECASE,
+)
 
 
 def _operator_bucket_key(column_type: str) -> str:
@@ -110,10 +151,10 @@ def structured_filter(
 # ----------------------------------------------------------------------
 # Schema ve eslestirme
 # ----------------------------------------------------------------------
-
-SCHEMA_PATH = os.path.join(
-    os.path.dirname(os.path.dirname(__file__)), "app", "schema.json"
-)
+# Bu modul app/services/ altinda; schema.json bir ust dizinde (app/schema.json).
+_SERVICE_DIR = os.path.dirname(os.path.abspath(__file__))
+_APP_DIR = os.path.dirname(_SERVICE_DIR)
+SCHEMA_PATH = os.path.join(_APP_DIR, "schema.json")
 
 
 @lru_cache(maxsize=1)
@@ -138,18 +179,63 @@ def _normalize_name(name: str) -> str:
     return "".join(ch for ch in name.lower() if ch.isalnum())
 
 
-def _candidate_schema_map(
-    query: str,
+def _embed_llm_max_tables() -> int:
+    raw = os.getenv("EMBED_LLM_MAX_TABLES", "3").strip()
+    try:
+        v = int(raw)
+    except ValueError:
+        v = 3
+    return max(2, min(3, v))
+
+
+EMBED_LLM_MAX_TABLES = _embed_llm_max_tables()
+
+
+def _embedding_llm_schema_and_hints(
+    normalized_query: str,
     schema_map: Dict[str, Dict[str, str]],
-    top_k_tables: int = 2,
-) -> Dict[str, Dict[str, str]]:
-    """LLM prompt buyumesin diye sadece aday tablolari prompt'a koy."""
-    normalized = normalize_query(query)
-    _, top_table_names, _ = score_tables(
-        normalized_query=normalized, top_k_tables=top_k_tables
+    max_tables: int,
+) -> Tuple[Dict[str, Dict[str, str]], str]:
+    """
+    LLM icin yalnizca embedding tabanli baglam: ust N tablo (score_tables) ve
+    her tablo icin score_columns listesinde ilk gorulen en iyi kolon + skor.
+    """
+    n_tab = len(schema_map)
+    k_scan = min(24, n_tab) if n_tab else 24
+    _, top_table_names, top_table_name = score_tables(
+        normalized_query=normalized_query, top_k_tables=k_scan
     )
-    allowed = {t: schema_map[t] for t in top_table_names if t in schema_map}
-    return allowed or schema_map
+    focus_tables = [t for t in top_table_names if t in schema_map][:max_tables]
+    allowed = {t: schema_map[t] for t in focus_tables}
+
+    idx = load_schema_index()
+    ncols = max(1, len(idx.get("columns", [])))
+    column_scored = score_columns(
+        normalized_query=normalized_query,
+        top_k_columns=min(150, ncols),
+        top_table_names=top_table_names,
+        top_table_name=top_table_name,
+    )
+    best_col: Dict[str, Dict[str, object]] = {}
+    for row in column_scored:
+        t = str(row["table"])
+        if t not in focus_tables or t in best_col:
+            continue
+        c = str(row["column"])
+        if t not in schema_map or c not in schema_map[t]:
+            continue
+        best_col[t] = {
+            "table": t,
+            "column": c,
+            "type": str(row.get("type", schema_map[t][c])),
+            "score": round(float(row.get("score", 0.0)), 4),
+        }
+        if len(best_col) >= len(focus_tables):
+            break
+
+    ordered_hints = [best_col[t] for t in focus_tables if t in best_col]
+    hints_json = json.dumps(ordered_hints, ensure_ascii=False)
+    return (allowed if allowed else schema_map, hints_json)
 
 
 def _coerce_filter_to_schema(
@@ -206,9 +292,11 @@ def _coerce_filter_to_schema(
     }
 
 
-# ----------------------------------------------------------------------
-# Ollama (LLM) entegrasyonu
-# ----------------------------------------------------------------------
+# =============================================================================
+# LLM — Ollama sabitleri ve prompt (sadece `source="llm"` zinciri)
+# =============================================================================
+# `_generate_filters` icinde `llm_filters_generate` bu API'yi kullanir.
+# Retrieval/mock bu blogu calistirmaz.
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434/api/generate")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:7b")
@@ -218,7 +306,11 @@ OLLAMA_TEMPERATURE = float(os.getenv("OLLAMA_TEMPERATURE", "0"))
 OLLAMA_NUM_PREDICT = int(os.getenv("OLLAMA_NUM_PREDICT", "128"))
 
 
-def _ollama_prompt(query: str, schema_map: Dict[str, Dict[str, str]]) -> str:
+def _ollama_prompt(
+    query: str,
+    schema_map: Dict[str, Dict[str, str]],
+    embedding_hints_json: str = "[]",
+) -> str:
     today = datetime.date.today().isoformat()  # "YYYY-MM-DD"
     return f"""Sen bir NL2SQL ara katmaninda structured filter listesi ureten asistansin.
 Sadece gecerli JSON dondur. Aciklama ekleme.
@@ -245,6 +337,9 @@ Kurallar:
 - Tablo ve kolon secimini SADECE asagidaki schema listesinden yap.
 - value alanina SQL tirnak koyma: metin/pattern icin ham string, LIKE icin gerekiyorsa % kullan.
 - BETWEEN icin ornek: 2026-01-01 AND 2026-12-31 (tirnaksiz).
+
+Embedding ile siralanan adaylar (soru + vektor skoru; niyeti buradan oku, 1-3 filtre yeter):
+{embedding_hints_json}
 
 Schema:
 {_schema_for_prompt(schema_map)}
@@ -425,40 +520,84 @@ def extract_value_and_operator(
     return "", default_op
 
 
+# =============================================================================
+# KAYNAK 1 / 3 — RETRIEVAL (LLM yok; run_query_pipeline + kurallar)
+# =============================================================================
+# `_generate_filters(..., source="retrieval")` bu fonksiyonlarla baslar.
+# `run_query_pipeline` ciktisindaki kolon siralamasinda value cikarilabilen
+# tum adaylar toplanir; yalnizca tek top-1 bos value ile sonu bos kalmaz.
+
+
+def retrieval_embedding_value_filters(
+    query: str,
+    max_filters: int = 5,
+) -> List[Dict[str, str]]:
+    """
+    Embedding + gate ile gelen kolon sirasinda gezinir; her kolon icin
+    `extract_value_and_operator` ile deger cikarilabiliyorsa structured
+    filtre ekler (en fazla max_filters).
+
+    `selected_columns` (varsa) once gelir, sonra `top_columns` (tekrarsiz).
+    """
+    response = run_query_pipeline(query)
+    if not response.top_columns:
+        return []
+
+    schema_map = _load_schema_map()
+    allowed_tables = {str(t) for t in (response.selected_tables or [])}
+    if not allowed_tables and response.top_tables:
+        allowed_tables = {str(response.top_tables[0].name)}
+
+    ordered: List[ScoredColumn] = []
+    seen: set[Tuple[str, str]] = set()
+    for col in list(response.selected_columns or []) + list(response.top_columns):
+        if str(col.table) not in allowed_tables:
+            continue
+        key = (str(col.table), str(col.column))
+        if key in seen:
+            continue
+        seen.add(key)
+        ordered.append(col)
+        if len(ordered) >= 24:
+            break
+
+    raw: List[Dict[str, str]] = []
+    for col in ordered:
+        if len(raw) >= max_filters:
+            break
+        t = str(col.table)
+        c = str(col.column)
+        typ = str(col.type)
+        if t not in schema_map or c not in schema_map[t]:
+            continue
+        # int/float: ilk rakami her kolona yapistirmayi engelle; bu tur
+        # filtreler augment / acik soru kaliplarinda uretilir.
+        if _operator_bucket_key(typ) in ("int", "float"):
+            continue
+        val, op = extract_value_and_operator(query, typ)
+        if not str(val).strip():
+            continue
+        raw.append(structured_filter(t, c, typ, val, op))
+
+    return _coerce_filters_to_schema(raw, schema_map)
+
+
 def retrieval_based_filter_generate(query: str) -> Dict[str, str]:
     """
-    Retrieval pipeline'ini calistirip top-1 tablo + top-1 kolondan
-    structured filter uretir. Value ve operator sorgudan regex ile
-    cikarilir.
+    Retrieval pipeline'ini calistirip embedding sirasinda value cikarilan
+    ilk kolondan structured filter uretir.
 
     Donus: {"table","column","type","operator","value"} veya {}.
     """
-    response = run_query_pipeline(query)
-    if not response.top_tables or not response.top_columns:
-        return {}
-
-    top_table = response.top_tables[0].name
-    top_column_candidates = [
-        c for c in response.top_columns if c.table == top_table
-    ]
-    if not top_column_candidates:
-        top_column_candidates = response.top_columns
-    top_col = top_column_candidates[0]
-
-    value, operator = extract_value_and_operator(query, top_col.type)
-
-    return structured_filter(
-        table=top_col.table,
-        column=top_col.column,
-        column_type=top_col.type,
-        value=value,
-        operator=operator,
-    )
+    got = retrieval_embedding_value_filters(query, max_filters=5)
+    return got[0] if got else {}
 
 
-# ----------------------------------------------------------------------
-# Mock / LLM tabanli alternatif filter uretimi
-# ----------------------------------------------------------------------
+# =============================================================================
+# KAYNAK 2 / 3 — MOCK (sabit cumle sozlugu)
+# =============================================================================
+# `_generate_filters(..., source="mock")` -> `llm_filters_generate(..., use_mock=True)`
+# Anahtarlar **normalize edilmis** tam soru metnidir; birebir eslesmezse {} doner.
 
 
 def mock_llm_filter_generate(query: str) -> Dict[str, str]:
@@ -785,6 +924,11 @@ def _augment_filters_from_query(
     return merged
 
 
+# =============================================================================
+# KAYNAK 3 / 3 — LLM: `llm_filters_generate` (mock dallanmasi yukarida)
+# =============================================================================
+
+
 def llm_filters_generate(
     query: str, use_mock: bool = False, debug: bool = False
 ) -> List[Dict[str, str]]:
@@ -794,16 +938,17 @@ def llm_filters_generate(
         one = _coerce_filter_to_schema(mock_llm_filter_generate(normalized_query), schema_map)
         return [one] if one else []
 
-    max_top_k_tables = 6
     min_expected = _estimate_min_filter_count(normalized_query)
     best_so_far: List[Dict[str, str]] = []
+    allowed_schema_map, hints_json = _embedding_llm_schema_and_hints(
+        normalized_query, schema_map, max_tables=EMBED_LLM_MAX_TABLES
+    )
     for attempt in range(OLLAMA_NUM_RETRIES + 1):
-        allowed_schema_map = _candidate_schema_map(
-            normalized_query, schema_map, top_k_tables=min(1 + attempt, max_top_k_tables)
-        )
         payload = {
             "model": OLLAMA_MODEL,
-            "prompt": _ollama_prompt(normalized_query, allowed_schema_map),
+            "prompt": _ollama_prompt(
+                normalized_query, allowed_schema_map, hints_json
+            ),
             "stream": False,
             "format": "json",
             "options": {
@@ -1054,6 +1199,15 @@ def _source_label(src: str) -> str:
     return {"retrieval": "retrieval", "mock": "mock", "llm": "ollama"}.get(src, src)
 
 
+# =============================================================================
+# TEK DIS GIRIS — `_generate_filters`
+# =============================================================================
+# FastAPI `/qa/set` ve degerlendirme scriptleri burayi cagirir.
+# `source`: "retrieval" | "mock" | "llm"
+# Donus: [{"table","column","type","operator","value"}, ...]
+# Uc kaynak ortak postprocess zincirinden gecer (tescil, plaka, bos value, vb.).
+
+
 def _generate_filters(
     query: str, source: str, debug: bool
 ) -> List[Dict[str, str]]:
@@ -1072,6 +1226,15 @@ def _generate_filters(
                     if v:
                         return v
             return None
+
+        # ------------------------------------------------------------------
+        # Bos `value` tamamlama: (tablo, kolon) -> soruda aranacak regex listesi
+        # ------------------------------------------------------------------
+        # Bu sozluk "hangi kolonlarda filtre uretilebilir" listesi DEGILDIR.
+        # Sadece `_postprocess_clean_and_fill_empty_filters` icinde LIKE/=/IN
+        # + bos value durumunda sorudan metin yakalamak icin kullanilir.
+        # Anahtarda olmayan kolonlar icin baska yollar (LLM degeri, retrieval
+        # regex, allow_empty_targets) devreye girer veya satir silinebilir.
 
         col_patterns: Dict[Tuple[str, str], List[str]] = {
             ("Tasinmazlar", "TapuTuruAd"): [r"tapu(?:lar)?\s+turu\s+([a-z0-9çğıöşü]+)"],
@@ -1107,7 +1270,7 @@ def _generate_filters(
             ("Tasinmazlar", "IlceAd"),
             ("Tasinmazlar", "Mahalle"),
         }:
-            m = re.search(r"\b([a-z0-9çğıöşü]+)(?:daki|deki|da|de|ta|te)\b", q)
+            m = _LOKATIF_YER_RX.search(q)
             if m:
                 return m.group(1)
 
@@ -1670,7 +1833,7 @@ def _generate_filters(
             _append_if_missing(out, "Yapilar", "BinaToplamKatSayisi", op, num, "int")
 
         # "göztepede / sancak mahallesinde" gibi yer adlari
-        m_loc = re.search(r"\b([a-z0-9çğıöşü]+)(?:daki|deki|da|de|ta|te)\b", q)
+        m_loc = _LOKATIF_YER_RX.search(q)
         if m_loc and any(w in q for w in ("tasinmaz", "varlik", "gayrimenkul", "arsa")):
             token = m_loc.group(1)
             geo_types = load_il_ilce_name_types()
@@ -1768,7 +1931,7 @@ def _generate_filters(
                 _append_if_missing(out, "Ruhsatlar", "SasiNo", "=", "", "text")
 
         # Lokasyon fallback: il/ilce veya mahalle
-        m_loc = re.search(r"\b([a-z0-9çğıöşü]+)(?:daki|deki|da|de|ta|te)\b", q)
+        m_loc = _LOKATIF_YER_RX.search(q)
         if m_loc and any(w in q for w in ("tasinmaz", "varlik", "arsa")):
             token = m_loc.group(1)
             geo_types = load_il_ilce_name_types()
@@ -1796,8 +1959,7 @@ def _generate_filters(
         return _coerce_filters_to_schema(out, _load_schema_map())
 
     if source == "retrieval":
-        one = retrieval_based_filter_generate(query)
-        filters = [one] if one else []
+        filters = retrieval_embedding_value_filters(query, max_filters=5)
         # Retrieval top-1 kolonda kaldiginda ada/parsel/ilce/numeric gibi
         # acik sinyalleri deterministik sekilde ekleyelim.
         filters = _augment_filters_from_query(query, _load_schema_map(), filters)
@@ -1911,7 +2073,10 @@ def run_interactive(
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="SQL pipeline demo (filter -> sql -> validate)"
+        description=(
+            "Hedef filtre + SQL pipeline CLI. Uc kaynak: retrieval | mock | llm. "
+            "Proje kokunden: python -m app.services.hedef_filtre_pipeline [...]"
+        ),
     )
     parser.add_argument(
         "--source",

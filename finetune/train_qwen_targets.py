@@ -3,12 +3,20 @@ from unsloth import FastLanguageModel
 from trl import SFTTrainer
 from transformers import TrainingArguments
 
+import os
+
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL_NAME = "unsloth/Qwen2.5-7B-Instruct-bnb-4bit"
-DATA_PATH = "/workspace/sqlcoder/data/finetune_targets_20k_cleaned.jsonl"
-OUT_DIR = "/root/finetune_qwen/qwen25_targets_lora"
+DATA_PATH = os.environ.get(
+    "FINETUNE_JSONL",
+    os.path.join(_ROOT, "data", "finetune_targets_20k.jsonl"),
+)
+OUT_DIR = os.environ.get(
+    "FT_OUT_DIR",
+    os.path.join(_ROOT, "ft_artifacts"),
+)
 
 # Disk/indirme sorunlari icin env'leri script icinde de sabitleyelim
-import os
 os.environ["HF_HUB_DISABLE_XET"] = "1"
 os.environ["HF_HUB_ENABLE_HF_TRANSFER"] = "0"
 os.environ["HF_XET_HIGH_PERFORMANCE"] = "0"

@@ -29,14 +29,14 @@ from app.models import (
     QASetResponse,
 )
 from app.services.normalizasyon import normalize_query
-from app.services.sorgu_hatti import run_query_pipeline
 from app.services.retrieval import (
     load_schema_index,
+    run_query_pipeline,
     score_columns,
     score_tables,
     warm_schema_index,
 )
-from scripts.sql_pipeline import _generate_filters
+from app.services.hedef_filtre_pipeline import _generate_filters
 
 load_dotenv()
 
@@ -189,7 +189,7 @@ def normalize_and_embed(
 ) -> NormalizeAndEmbedResponse:
     """
     Tek satir: tum pipeline'a delege et.
-    Detay icin: app.services.sorgu_hatti.run_query_pipeline.
+    Detay icin: app.services.retrieval.run_query_pipeline.
     """
     return run_query_pipeline(payload.query)
 
@@ -200,9 +200,9 @@ def normalize_and_embed(
     tags=["qa"],
     summary="Soru set et ve targets cikar",
     description=(
-        "Soru metnini normalize eder, secilen kaynakla (varsayilan: llm) filter "
-        "targets listesi uretir ve bir ID ile saklar. Prompt kurallari: "
-        "scripts/sql_pipeline.py icindeki _ollama_prompt fonksiyonunda."
+        "Soru metnini normalize eder, Ollama (LLM) ile filter targets listesi "
+        "uretir ve bir ID ile saklar. Prompt kurallari: "
+        "app/services/hedef_filtre_pipeline.py icindeki _ollama_prompt."
     ),
 )
 def qa_set(
@@ -213,19 +213,15 @@ def qa_set(
                 "summary": "Ilce + ada + parsel",
                 "value": {
                     "query": "cankaya ilcesindeki 100 ada 15 parseldeki varliklarim",
-                    "source": "llm",
                     "debug": False,
                 },
             }
         },
     )
 ) -> QASetResponse:
-    src = payload.source.strip().lower()
-    if src not in {"llm", "mock", "retrieval"}:
-        raise HTTPException(status_code=400, detail="source: llm | mock | retrieval olmalı")
-
+    # Urun API: tek yol LLM (retrieval/mock sadece CLI / script icinde).
     normalized = normalize_query(payload.query)
-    targets = _generate_filters(normalized, source=src, debug=payload.debug)
+    targets = _generate_filters(normalized, source="llm", debug=payload.debug)
     targets, top_tables, top_columns = _enrich_targets_with_scores(normalized, targets)
 
     rec_id = str(uuid4())

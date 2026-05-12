@@ -18,11 +18,11 @@ Hizli elle deneme icin idealdir. Uc modu vardir:
 Akis:
     normalize_and_embed(NormalizeRequest(query=...))
         -> app.main.normalize_and_embed
-        -> app.services.sorgu_hatti.run_query_pipeline
-            -> normalize_query  (normalizasyon.py)
-            -> embed_text       (embedding.py)
-            -> score_tables     (retrieval.py)
-            -> decide_table_mode (sorgu_hatti.py)
+        -> app.services.retrieval.run_query_pipeline
+            -> normalize_query   (normalizasyon.py)
+            -> embed_text        (retrieval.py)
+            -> score_tables      (retrieval.py)
+            -> decide_table_mode (retrieval.py)
             -> score_columns    (retrieval.py)
 
 Cikti: normalize hali, provider/model, single/multi karari, top tablolar ve
