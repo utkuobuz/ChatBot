@@ -1578,22 +1578,45 @@ def _generate_filters(
         """
         Plaka kodu gecen sorgularda (06dt0724, 34 abc 456 vb.) en az bir
         Ruhsatlar.Plaka filtresi olmasini garanti eder.
+        Ayrica "plakasi 34 ile baslayan" gibi il kodu oneki -> Plaka LIKE '34%'.
         """
         q = normalize_query(raw_query or "").lower()
-        m_plaka = re.search(
-            r"\b(\d{2}\s*[a-z]{1,3}\s*\d{2,4})\b",
-            q,
-            flags=re.IGNORECASE,
-        )
-        if not m_plaka:
-            return filters
+
         has_plate_context = any(
             kw in q for kw in ("plaka", "plakali", "plakalı", "arac", "araç", "ruhsat")
         )
         if not has_plate_context:
             return filters
 
-        plate = re.sub(r"\s+", "", m_plaka.group(1)).upper()
+        plate_op = "="
+        plate_val = ""
+
+        m_plaka = re.search(
+            r"\b(\d{2}\s*[a-z]{1,3}\s*\d{2,4})\b",
+            q,
+            flags=re.IGNORECASE,
+        )
+        if m_plaka:
+            plate_val = re.sub(r"\s+", "", m_plaka.group(1)).upper()
+        else:
+            m_prefix = re.search(
+                r"plakasi?\s+(\d{2})\s+ile\s+baslayan",
+                q,
+                flags=re.IGNORECASE,
+            )
+            if not m_prefix:
+                m_prefix = re.search(
+                    r"\b(\d{2})\s+ile\s+baslayan",
+                    q,
+                    flags=re.IGNORECASE,
+                )
+            if m_prefix:
+                plate_op = "LIKE"
+                plate_val = f"{m_prefix.group(1)}%"
+
+        if not plate_val:
+            return filters
+
         has_plate_target = any(
             str(f.get("table", "")) == "Ruhsatlar"
             and str(f.get("column", "")) == "Plaka"
@@ -1603,12 +1626,22 @@ def _generate_filters(
             return filters
 
         out = list(filters)
+        # Tasit sorusu: Tasinmazlar il/hepsi yanlis pozitif olabiliyor.
+        if "arac" in q and plate_val:
+            out = [
+                f
+                for f in out
+                if not (
+                    str(f.get("table", "")) == "Tasinmazlar"
+                    and str(f.get("column", "")) in {"IlAd", "IlceAd", "Mahalle"}
+                )
+            ]
         out.append(
             {
                 "table": "Ruhsatlar",
                 "column": "Plaka",
-                "operator": "=",
-                "value": plate,
+                "operator": plate_op,
+                "value": plate_val,
                 "type": "text",
             }
         )
