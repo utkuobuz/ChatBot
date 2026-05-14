@@ -86,8 +86,8 @@ TYPE_OPERATOR_MAP: Dict[str, List[str]] = {
     "int": ["=", ">", "<", ">=", "<="],
     "float": ["=", ">", "<", ">=", "<="],
     "text": ["LIKE", "=", "IN"],
-    "timestamptz": ["BETWEEN", "=", ">", "<"],
-    "date": ["BETWEEN", "=", ">", "<"],
+    "timestamptz": ["BETWEEN", "=", ">", "<", ">=", "<="],
+    "date": ["BETWEEN", "=", ">", "<", ">=", "<="],
 }
 
 # "ankaradaki", "göztepede" gibi lokatif; tek harf+kisa ek "ada" kelimesinde
@@ -365,7 +365,29 @@ def _estimate_min_filter_count(query: str) -> int:
     )
     # Yukaridan asagi cok agresif olmasin.
     score = 1 + min(conjunction_hits, 3) + min(op_hits, 2)
-    return max(1, min(score, 4))
+    score = max(1, min(score, 4))
+    # "ankaradaki ... bakimi dolacak varliklar" gibi: lokatif + domain -> en az iki hedef.
+    qn = normalize_query(query).lower()
+    if _LOKATIF_YER_RX.search(qn) and any(
+        k in qn
+        for k in (
+            "bakim",
+            "sigorta",
+            "vergi",
+            "garanti",
+            "sozlesme",
+            "sözleşme",
+            "kontrat",
+            "anlasma",
+            "anlaşma",
+        )
+    ):
+        score = max(score, 2)
+    if _LOKATIF_YER_RX.search(qn) and re.search(
+        r"\b\d+\s+balkon\s*lu\b", qn, flags=re.IGNORECASE
+    ):
+        score = max(score, 2)
+    return score
 
 
 def _try_parse_json_value(text: str) -> Optional[object]:
@@ -452,6 +474,61 @@ def _extract_number(query: str) -> Optional[str]:
         return None
 
 
+def _normalize_amount_string(raw: str) -> Optional[str]:
+    """Turk sayi yazimi -> float parse icin string (10.000 -> 10000)."""
+    s = (raw or "").strip().replace(" ", "")
+    if not s:
+        return None
+    normalized = s.replace(".", "").replace(",", ".")
+    try:
+        float(normalized)
+        return normalized
+    except ValueError:
+        return None
+
+
+def _extract_numeric_threshold_for_comparison(query: str) -> Optional[str]:
+    """
+    Karsilastirmali tutar/miktar sorularinda dogru sayiyi secmek icin:
+    once TL/lira (1000 TLden / 1.000 TL ustu), sonra 'tutar N'; yoksa ilk sayi.
+
+    Aksi halde '12 ada 42 parsel ... 1000 TLden fazla' cumlelerinde
+    _extract_number ada numarasina takilir.
+    """
+    q = (query or "").lower()
+
+    def _from_match(raw: str) -> Optional[str]:
+        return _normalize_amount_string(raw)
+
+    # "1000 tlden" (normalize sonrasi sik): TL kelimesi birlesik yazilir
+    m0 = re.search(r"\b(\d[\d\.,\s]*)\s*tlden\b", q, flags=re.IGNORECASE)
+    if not m0:
+        m0 = re.search(r"\b(\d[\d\.,\s]*)tlden\b", q, flags=re.IGNORECASE)
+    if m0:
+        v = _from_match(m0.group(1))
+        if v:
+            return v
+
+    # 1000 TL, 1.000 TRY, 500 lira, 1000 tl den
+    m = re.search(
+        r"\b(\d[\d\.,\s]*)\s*(?:tl|try|lira|₺)(?:\s*(?:den|dan|ten|tan))?\b",
+        q,
+        flags=re.IGNORECASE,
+    )
+    if m:
+        v = _from_match(m.group(1))
+        if v:
+            return v
+
+    m2 = re.search(r"\btutar\s+(\d[\d\.,\s]*)", q, flags=re.IGNORECASE)
+    if m2:
+        v = _from_match(m2.group(1))
+        if v:
+            return v
+
+    return _extract_number(query)
+
+
 def _derive_comparison_operator(query: str) -> Optional[str]:
     """Karsilastirma ipuclarindan ('ustu', 'alti' vb.) operator uretir."""
     q_low = query.lower()
@@ -510,7 +587,12 @@ def extract_value_and_operator(
         return "", default_op
 
     if _operator_bucket_key(column_type) in ("int", "float"):
-        number = _extract_number(query)
+        if comparison_op in {">=", "<=", ">", "<"}:
+            number = _extract_numeric_threshold_for_comparison(query) or _extract_number(
+                query
+            )
+        else:
+            number = _extract_number(query)
         if number is not None:
             return number, comparison_op or default_op
         return "", default_op
@@ -817,7 +899,11 @@ def _augment_filters_from_query(
     # Sayisal kosullar (>= / <=) icin ikinci filter ekleme
     # Ornek: "balkon sayisi 2 ve daha fazla ..." => Yapilar.BalkonSayisi >= 2
     comparison_op = _derive_comparison_operator(q)
-    number = _extract_number(q)
+    number: Optional[str] = None
+    if comparison_op in {">=", "<=", ">", "<"}:
+        number = _extract_numeric_threshold_for_comparison(q) or _extract_number(q)
+    else:
+        number = _extract_number(q)
     if comparison_op in {">=", "<=", ">", "<"} and number:
         # Numeric filtre zaten eklendiyse eklemeyelim.
         existing_cols = {(f.get("table", ""), f.get("column", "")) for f in out if f.get("table") and f.get("column")}
@@ -830,7 +916,7 @@ def _augment_filters_from_query(
         ]
 
         best: Optional[Tuple[str, str, str]] = None  # (table, column, type)
-        best_score = 0
+        best_total = 0
         for table, cols in schema_map.items():
             for col, ctype in cols.items():
                 if ctype not in {"int", "float"}:
@@ -840,11 +926,24 @@ def _augment_filters_from_query(
                 for tok in q_tokens_for_cols:
                     if tok in col_l:
                         score += len(tok)
-                if score > best_score:
-                    best_score = score
+                bonus = 0
+                if "tutar" in col_l:
+                    if "gider" in q and table == "Giderler":
+                        bonus += 80
+                    if "bakim" in q and table == "Bakimlar":
+                        bonus += 80
+                    if "sigorta" in q and table == "Sigortalar":
+                        bonus += 80
+                    if "vergi" in q and table == "Vergiler":
+                        bonus += 80
+                    if "sozlesme" in q and table == "Sozlesmeler":
+                        bonus += 40
+                total = score + bonus
+                if total > best_total:
+                    best_total = total
                     best = (table, col, ctype)
 
-        if best and best_score > 0:
+        if best and best_total > 0:
             t, c, ctype = best
             if (t, c) not in existing_cols:
                 candidates.append(
@@ -1647,14 +1746,36 @@ def _generate_filters(
                 "dolmuş",
             )
         )
+        upcoming = any(
+            s in q
+            for s in (
+                "dolacak",
+                "dolacağı",
+                "dolacagi",
+                "bitecek",
+                "yaklasan",
+                "yaklaşan",
+            )
+        )
         date_range = _extract_date_range_intent(raw_query)
 
-        if not ended and not date_range:
+        if not ended and not date_range and not upcoming:
             return filters
 
-        target_col = event_col if date_range and ("bir yil icinde" in q or "bir yıl içinde" in q) else due_col
-        desired_operator = "BETWEEN" if date_range else "<="
-        desired_value = f"{date_range[0]} AND {date_range[1]}" if date_range else today
+        if date_range:
+            target_col = event_col if ("bir yil icinde" in q or "bir yıl içinde" in q) else due_col
+            desired_operator = "BETWEEN"
+            desired_value = f"{date_range[0]} AND {date_range[1]}"
+        elif ended:
+            target_col = due_col
+            desired_operator = "<="
+            desired_value = today
+        elif upcoming:
+            target_col = due_col
+            desired_operator = ">="
+            desired_value = today
+        else:
+            return filters
 
         out: List[Dict[str, str]] = []
         replaced = False
@@ -1799,7 +1920,7 @@ def _generate_filters(
         # "yuz olcumu 100 metrekareden fazla ..." gibi genel yuzolcumu ifadesi
         # tasinmaz/arsa baglaminda default olarak ATYuzOlcumu'na yonlendir.
         m_yuz = re.search(r"yuz\s+olcumu\s+(\d+)", q)
-        if m_yuz and any(w in q for w in ("tasinmaz", "arsa", "gayrimenkul", "varlik")):
+        if m_yuz and any(w in q for w in ("tasinmaz", "arsa", "gayrimenkul", "varlik", "daire")):
             op = _derive_comparison_operator(q) or ">"
             # Genel "yuz olcumu" ifadesinde ana tasinmaz alanini tercih et.
             out = [
@@ -1818,6 +1939,13 @@ def _generate_filters(
         if "mutfagi olan" in q or ("mutfak" in q and "olan" in q):
             _append_if_missing(out, "Yapilar", "MutfakSayisi", ">", "0", "int")
 
+        # "2 balkonlu" / normalize sonrasi "2 balkon lu daire" -> Yapilar.BalkonSayisi
+        m_balkon = re.search(r"\b(\d+)\s+balkon\s*lu\b", q, flags=re.IGNORECASE)
+        if m_balkon:
+            _append_if_missing(
+                out, "Yapilar", "BalkonSayisi", "=", m_balkon.group(1), "int"
+            )
+
         # "5. katta" / "5 katta" -> Yapilar.KatNo
         m_kat = re.search(r"\b(\d+)\.?\s*katta\b", q)
         if m_kat:
@@ -1834,7 +1962,10 @@ def _generate_filters(
 
         # "göztepede / sancak mahallesinde" gibi yer adlari
         m_loc = _LOKATIF_YER_RX.search(q)
-        if m_loc and any(w in q for w in ("tasinmaz", "varlik", "gayrimenkul", "arsa")):
+        if m_loc and any(
+            w in q
+            for w in ("tasinmaz", "varlik", "gayrimenkul", "arsa", "daire", "mesken")
+        ):
             token = m_loc.group(1)
             geo_types = load_il_ilce_name_types()
             geo_kind = None
@@ -1906,6 +2037,9 @@ def _generate_filters(
         m = re.search(r"\b(\d+)\s+den\s+fazla\s+wc", q)
         if m:
             _append_if_missing(out, "Yapilar", "WcSayisi", ">", m.group(1), "int")
+        m_bk = re.search(r"\b(\d+)\s+balkon\s*lu\b", q, flags=re.IGNORECASE)
+        if m_bk:
+            _append_if_missing(out, "Yapilar", "BalkonSayisi", "=", m_bk.group(1), "int")
         if "kileri olan" in q:
             _append_if_missing(out, "Yapilar", "KilerSayisi", ">", "0", "int")
         m_bb = re.search(r"\b(\d+)\s+daireden\s+fazla\b", q)
@@ -1932,7 +2066,7 @@ def _generate_filters(
 
         # Lokasyon fallback: il/ilce veya mahalle
         m_loc = _LOKATIF_YER_RX.search(q)
-        if m_loc and any(w in q for w in ("tasinmaz", "varlik", "arsa")):
+        if m_loc and any(w in q for w in ("tasinmaz", "varlik", "arsa", "daire", "mesken")):
             token = m_loc.group(1)
             geo_types = load_il_ilce_name_types()
             kind = None
